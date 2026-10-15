@@ -17,4 +17,7 @@
     <string name="snooze">Soneca 10 min</string>
     <string name="stop">Parar</string>
     <string name="cannot_open">Não foi possível abrir %1$s</string>
+    <string name="volume_service_name">Painel de volume do Echo Launcher</string>
+    <string name="volume_service_desc">Mostra o painel de volume do Echo Launcher quando os botões de volume são apertados, em qualquer app.</string>
+    <string name="mute">Silenciar</string>
 </resources>

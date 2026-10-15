@@ -140,5 +140,17 @@
             android:textAllCaps="false"
             android:textColor="#FFE4E7EB"
             android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/timerCustom"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_button"
+            android:text="Outro…"
+            android:textAllCaps="false"
+            android:textColor="@color/accent"
+            android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

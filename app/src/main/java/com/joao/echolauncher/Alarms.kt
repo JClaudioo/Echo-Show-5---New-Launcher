@@ -143,7 +143,15 @@ object TimerStore {
         return (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
     }
 
-    fun label(minutes: Int): String = if (minutes >= 60) "${minutes / 60} h" else "$minutes min"
+    fun label(minutes: Int): String {
+        val h = minutes / 60
+        val m = minutes % 60
+        return when {
+            h == 0 -> "$m min"
+            m == 0 -> "$h h"
+            else -> "$h h $m min"
+        }
+    }
 }
 
 /** Agenda os alarmes no sistema (AlarmManager). */

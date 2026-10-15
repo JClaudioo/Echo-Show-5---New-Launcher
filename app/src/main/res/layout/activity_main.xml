@@ -146,6 +146,7 @@
                             android:paddingEnd="18dp">
 
                             <ImageView
+                                android:id="@+id/alarmChipIcon"
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:importantForAccessibility="no"
@@ -160,12 +161,6 @@
                                 android:textColor="#FFE4E7EB"
                                 android:textSize="16sp" />
                         </LinearLayout>
-
-                        <Switch
-                            android:id="@+id/alarmSwitch"
-                            android:layout_width="wrap_content"
-                            android:layout_height="44dp"
-                            android:layout_marginStart="10dp" />
 
                         <!-- Timer: abre as opções de tempo e mostra a contagem regressiva -->
                         <LinearLayout

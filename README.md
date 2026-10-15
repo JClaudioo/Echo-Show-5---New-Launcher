@@ -3,6 +3,23 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 2.4
+
+- Painel de volume próprio (azul de dia, vermelho à noite) em qualquer app, no lugar do painel branco do sistema
+- Controla a mídia e o volume do alarme; o botão do alto-falante silencia
+
+Ativar o painel (uma vez):
+
+```
+adb shell settings put secure enabled_accessibility_services com.joao.echolauncher/com.joao.echolauncher.VolumeService
+adb shell settings put secure accessibility_enabled 1
+```
+
+## Versão 2.3
+
+- Alarme na tela inicial sem o seletor: borda azul quando ativo (toque longo liga/desliga)
+- Timer com tempo personalizado (horas e minutos)
+
 ## Versão 2.2
 
 - Widget de música sem o rótulo "YouTube Music", para os botões caberem

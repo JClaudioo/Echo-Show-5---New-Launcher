@@ -1,7 +1,6 @@
 package com.joao.echolauncher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,7 +19,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -42,7 +40,8 @@ class MainActivity : Activity() {
     private lateinit var clockBig: View
     private lateinit var clockBigDate: TextView
     private lateinit var alarmChipText: TextView
-    private lateinit var alarmSwitch: Switch
+    private lateinit var alarmChip: View
+    private lateinit var alarmChipIcon: ImageView
     private lateinit var timerChipText: TextView
     private lateinit var clockSmall: View
     private lateinit var clockSmallDate: TextView
@@ -87,7 +86,6 @@ class MainActivity : Activity() {
     private var lastWeatherFetch = 0L
     private var peekUntil = 0L
     private var lastLayout = ""
-    private var bindingSwitch = false
     private var homeAlarm: Alarm? = null
     private var resumed = false
 
@@ -130,17 +128,20 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.btnApps).setOnClickListener {
             startActivity(Intent(this, AppsActivity::class.java))
         }
-        findViewById<View>(R.id.alarmChip).setOnClickListener { openAlarms() }
-        clockSmall.setOnClickListener { openAlarms() }
-        findViewById<View>(R.id.timerChip).setOnClickListener { showTimerOptions() }
-        alarmSwitch.setOnCheckedChangeListener { _, checked ->
-            if (bindingSwitch) return@setOnCheckedChangeListener
+        alarmChip.setOnClickListener { openAlarms() }
+        // Toque longo: liga/desliga o alarme mostrado
+        alarmChip.setOnLongClickListener {
             homeAlarm?.let {
-                it.enabled = checked
+                it.enabled = !it.enabled
                 AlarmStore.upsert(this, it)
                 updateAlarmTexts()
+                val msg = if (it.enabled) "Alarme das ${it.timeText()} ativado" else "Alarme das ${it.timeText()} desativado"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
+            true
         }
+        clockSmall.setOnClickListener { openAlarms() }
+        findViewById<View>(R.id.timerChip).setOnClickListener { showTimerOptions() }
 
         // Controles de música (grande, pequeno e noturno)
         listOf(R.id.musicBigPlay, R.id.musicSmallPlay, R.id.nightPlay).forEach { id ->
@@ -211,7 +212,8 @@ class MainActivity : Activity() {
         clockBig = findViewById(R.id.clockBig)
         clockBigDate = findViewById(R.id.clockBigDate)
         alarmChipText = findViewById(R.id.alarmChipText)
-        alarmSwitch = findViewById(R.id.alarmSwitch)
+        alarmChip = findViewById(R.id.alarmChip)
+        alarmChipIcon = findViewById(R.id.alarmChipIcon)
         timerChipText = findViewById(R.id.timerChipText)
         clockSmall = findViewById(R.id.clockSmall)
         clockSmallDate = findViewById(R.id.clockSmallDate)
@@ -432,25 +434,10 @@ class MainActivity : Activity() {
     private fun openAlarms() = startActivity(Intent(this, AlarmsActivity::class.java))
 
     private fun showTimerOptions() {
-        val minutes = intArrayOf(5, 10, 15, 30, 60)
-        val running = TimerStore.remaining(this) > 0
-        val options = minutes.map { TimerStore.label(it) }.toMutableList()
-        if (running) options.add("Cancelar timer")
-
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle(if (running) "Timer em andamento" else "Timer")
-            .setItems(options.toTypedArray()) { _, which ->
-                if (which < minutes.size) {
-                    TimerStore.start(this, minutes[which])
-                    Toast.makeText(this, "Timer de ${TimerStore.label(minutes[which])} iniciado", Toast.LENGTH_SHORT).show()
-                } else {
-                    TimerStore.cancel(this)
-                }
-                handler.removeCallbacks(timerTick)
-                handler.post(timerTick)
-            }
-            .setNegativeButton("Fechar", null)
-            .show()
+        TimerDialogs.showMenu(this) {
+            handler.removeCallbacks(timerTick)
+            handler.post(timerTick)
+        }
     }
 
     private fun updateAlarmTexts() {
@@ -468,10 +455,11 @@ class MainActivity : Activity() {
         nightAlarm.text = next?.first?.timeText() ?: ""
         nightAlarm.visibility = if (next != null) View.VISIBLE else View.GONE
 
-        bindingSwitch = true
-        alarmSwitch.visibility = if (homeAlarm != null) View.VISIBLE else View.GONE
-        alarmSwitch.isChecked = homeAlarm?.enabled == true
-        bindingSwitch = false
+        // Alarme ativo: borda azul; desativado ou inexistente: sem borda e texto apagado
+        val active = homeAlarm?.enabled == true
+        alarmChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
+        alarmChipIcon.imageTintList = ColorStateList.valueOf(getColor(if (active) R.color.accent else R.color.text_muted))
+        alarmChipText.setTextColor(if (active) 0xFFE4E7EB.toInt() else getColor(R.color.text_muted))
     }
 
     /** "hoje", "amanhã" ou o dia da semana. */

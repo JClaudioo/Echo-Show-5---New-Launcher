@@ -41,6 +41,7 @@ class AlarmsActivity : Activity() {
                 Toast.makeText(this, "Timer de $min minutos iniciado", Toast.LENGTH_SHORT).show()
             }
         }
+        findViewById<View>(R.id.timerCustom).setOnClickListener { TimerDialogs.showCustom(this) {} }
     }
 
     override fun onResume() {

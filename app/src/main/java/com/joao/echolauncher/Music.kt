@@ -1,0 +1,143 @@
+package com.joao.echolauncher
+
+import android.content.ComponentName
+import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+
+/**
+ * Serviço vazio: só existe para o Android liberar o acesso às sessões de mídia
+ * (quem está tocando, título, capa e controles). Precisa da permissão
+ * "acesso a notificações".
+ */
+class MediaListener : NotificationListenerService()
+
+/** Acompanha o player que está tocando (Metrolist ou qualquer outro). */
+class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
+
+    private val msm = ctx.getSystemService(MediaSessionManager::class.java)
+    private val listenerComponent = ComponentName(ctx, MediaListener::class.java)
+    private val main = Handler(Looper.getMainLooper())
+    private var started = false
+
+    var controller: MediaController? = null
+        private set
+
+    private val callback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) = onChange()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = onChange()
+        override fun onSessionDestroyed() = pick(null)
+    }
+
+    private val sessionsListener =
+        MediaSessionManager.OnActiveSessionsChangedListener { list -> pick(list) }
+
+    fun hasPermission(): Boolean {
+        val enabled = Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners")
+            ?: return false
+        return enabled.contains(ctx.packageName)
+    }
+
+    fun start() {
+        if (started) return
+        if (!hasPermission()) {
+            onChange()
+            return
+        }
+        try {
+            msm.addOnActiveSessionsChangedListener(sessionsListener, listenerComponent, main)
+            started = true
+            pick(null)
+        } catch (e: SecurityException) {
+            onChange()
+        }
+    }
+
+    fun stop() {
+        if (started) {
+            try {
+                msm.removeOnActiveSessionsChangedListener(sessionsListener)
+            } catch (_: Exception) {
+            }
+        }
+        started = false
+        controller?.unregisterCallback(callback)
+        controller = null
+    }
+
+    /** Reavalia qual sessão mostrar (prefere a que está tocando). */
+    fun refresh() = pick(null)
+
+    private fun pick(list: List<MediaController>?) {
+        val sessions = list ?: try {
+            msm.getActiveSessions(listenerComponent)
+        } catch (e: SecurityException) {
+            emptyList()
+        }
+        val best = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: sessions.firstOrNull()
+        if (best?.sessionToken != controller?.sessionToken) {
+            controller?.unregisterCallback(callback)
+            controller = best
+            best?.registerCallback(callback, main)
+        }
+        onChange()
+    }
+
+    val isPlaying: Boolean
+        get() {
+            val s = controller?.playbackState?.state
+            return s == PlaybackState.STATE_PLAYING || s == PlaybackState.STATE_BUFFERING
+        }
+
+    val title: String?
+        get() = controller?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+
+    val artist: String?
+        get() {
+            val m = controller?.metadata ?: return null
+            return m.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+                ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM)
+        }
+
+    val art: Bitmap?
+        get() {
+            val m = controller?.metadata ?: return null
+            return m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        }
+
+    /** Duração em ms (0 se desconhecida). */
+    val duration: Long
+        get() = controller?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+
+    /** Posição atual estimada em ms. */
+    val position: Long
+        get() {
+            val s = controller?.playbackState ?: return 0L
+            var pos = s.position
+            if (s.state == PlaybackState.STATE_PLAYING && s.lastPositionUpdateTime > 0) {
+                pos += ((SystemClock.elapsedRealtime() - s.lastPositionUpdateTime) * s.playbackSpeed).toLong()
+            }
+            val d = duration
+            return if (d > 0) pos.coerceIn(0L, d) else pos.coerceAtLeast(0L)
+        }
+
+    fun playPause() {
+        val c = controller?.transportControls ?: return
+        if (isPlaying) c.pause() else c.play()
+    }
+
+    fun previous() = controller?.transportControls?.skipToPrevious()
+    fun next() = controller?.transportControls?.skipToNext()
+}

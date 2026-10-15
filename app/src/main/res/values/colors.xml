@@ -1,8 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF0B0D10</color>
-    <color name="panel">#FF15181D</color>
-    <color name="text_primary">#FFF2F2F2</color>
-    <color name="text_secondary">#FF9AA3AD</color>
-    <color name="accent">#FF4FC3F7</color>
+    <!-- Tema azul-noite (dia) -->
+    <color name="bg">#FF0A1322</color>
+    <color name="card">#FF12203A</color>
+    <color name="line">#FF22355A</color>
+    <color name="chip">#FF1C2E4E</color>
+    <color name="accent">#FF8EC5FF</color>
+    <color name="today">#FF3D8BFD</color>
+    <color name="text_primary">#FFF1F2F4</color>
+    <color name="text_secondary">#FFC7D4E4</color>
+    <color name="text_muted">#FF8EA3BF</color>
+
+    <!-- Clima -->
+    <color name="weather_bg">#FF173550</color>
+    <color name="weather_text">#FFD3E2F0</color>
+    <color name="weather_sec">#FFB9CFE3</color>
+    <color name="weather_line">#FF2D4D6B</color>
+
+    <!-- Música -->
+    <color name="music_bg">#FF3B0F20</color>
+    <color name="music_mid">#FF5A1A30</color>
+    <color name="music_accent">#FFFF6B88</color>
+    <color name="music_text">#FFFFE9EE</color>
+    <color name="music_sec">#FFE3A9B6</color>
+
+    <!-- Modo noturno -->
+    <color name="night_red">#FFB3261E</color>
+    <color name="night_sec">#FFA33A30</color>
+    <color name="night_bar">#FF120302</color>
+    <color name="night_border">#FF3A0D09</color>
+    <color name="night_btn">#FF5C130E</color>
+    <color name="night_icon">#FFE05A4E</color>
 </resources>

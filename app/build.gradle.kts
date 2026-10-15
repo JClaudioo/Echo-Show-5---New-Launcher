@@ -9,17 +9,30 @@ android {
 
     defaultConfig {
         applicationId = "com.joao.echolauncher"
-        minSdk = 22
+        minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    // Chave fixa: todo APK sai com a mesma assinatura, então dá para
+    // atualizar por cima com "adb install -r" sem desinstalar.
+    signingConfigs {
+        create("echo") {
+            storeFile = file("echo.keystore")
+            storePassword = "echolauncher"
+            keyAlias = "echo"
+            keyPassword = "echolauncher"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Assina o release com a chave de debug para instalar direto via adb.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("echo")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("echo")
         }
     }
 
@@ -29,5 +42,11 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    // App pessoal: avisos do lint não devem impedir a geração do APK
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
     }
 }

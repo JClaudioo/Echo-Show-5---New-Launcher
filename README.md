@@ -1,87 +1,70 @@
 # Echo Launcher
 
-Launcher personalizado para o **Echo Show 5 (2ª geração, 2021)** com LineageOS.
+Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
-## O que tem na versão 1.0
+## Versão 2.0
 
-- Relógio grande e data em português, tema escuro
-- Aba **Favoritos**: só os apps que você fixou
-- Aba **Todos os apps**: lista completa, em ordem alfabética
-- **Toque e segure** um app para fixar ou tirar dos favoritos
-- Tela cheia (sem barras do sistema) e tela sempre ligada
-- Botão de engrenagem que abre as Configurações do Android
-- O "voltar" não sai do launcher
+- **Tela do dia (tema azul-noite):** relógio, data, próximo alarme, clima de Ceres-GO, calendário e widget de música
+- **Música tocando:** o player ocupa o lugar do relógio, e o relógio vira um widget pequeno
+- **Modo noturno (00h às 08h):** fundo preto, texto vermelho e brilho no mínimo. Os widgets somem, menos o player quando há música tocando. Um toque na tela mostra a tela do dia por 10 segundos.
+- **Alarmes:** lista, repetição por dia da semana, soneca de 10 min e timer rápido
+- **Menu de apps:** todos os apps em ordem alfabética. Toque longo num app abre as informações dele.
+- **Clima:** Open-Meteo (gratuito, sem chave), atualizado a cada 30 minutos
 
-## 1. Compilar o APK
+Ficam para as próximas versões: o assistente de IA e o controle da casa (Home Assistant).
 
-### Opção A: Android Studio (no PC)
+## Compilar
 
-1. Instale o [Android Studio](https://developer.android.com/studio).
-2. *File → Open* e escolha a pasta `EchoLauncher`.
-3. Espere o Gradle sincronizar (na primeira vez ele baixa as dependências).
-   Se ele sugerir atualizar o plugin do Android Gradle, pode aceitar.
-4. *Build → Build App Bundle(s) / APK(s) → Build APK(s)*.
-5. O APK fica em `app/build/outputs/apk/debug/app-debug.apk`.
+Cada envio para o GitHub dispara o workflow **Compilar APK** (aba *Actions*).
+O APK fica no artefato **EchoLauncher-apk**, no fim da página da execução.
 
-Pelo terminal, dentro da pasta, também funciona:
+## Instalar e configurar no Echo
 
 ```
-gradlew assembleDebug        (Windows)
-./gradlew assembleDebug      (Linux/Mac)
-```
-
-### Opção B: GitHub, sem instalar nada
-
-1. Crie um repositório no GitHub e envie esta pasta inteira (inclusive a pasta oculta `.github`).
-2. Abra a aba **Actions**. O workflow "Compilar APK" roda sozinho a cada envio.
-3. Quando terminar (~3 min), baixe o arquivo **EchoLauncher-apk** no fim da página da execução.
-   Ele vem como .zip, e o APK está dentro.
-
-## 2. Instalar no Echo
-
-Com o Echo conectado por USB (ou adb por rede) e a depuração ativada:
-
-```
-adb install -r app-debug.apk
-```
-
-## 3. Definir como tela inicial
-
-Aperte o botão Home: o Android vai perguntar qual launcher usar. Escolha **Echo Launcher** e depois **Sempre**.
-
-Ou force pelo adb:
-
-```
+adb install -r app-release.apk
 adb shell cmd package set-home-activity com.joao.echolauncher/.MainActivity
 ```
 
-### (Opcional) Desativar o launcher do Lineage
+### Permissões (só na primeira vez)
 
-Só faça isso depois de confirmar que o Echo Launcher está funcionando:
-
-```
-adb shell pm disable-user --user 0 com.android.launcher3
-```
-
-Para reativar o original, se precisar:
+Widget de música (acesso ao que está tocando):
 
 ```
-adb shell pm enable com.android.launcher3
+adb shell cmd notification allow_listener com.joao.echolauncher/com.joao.echolauncher.MediaListener
 ```
 
-## Estrutura do projeto
+Brilho automático no modo noturno:
 
 ```
-app/src/main/
-├── AndroidManifest.xml                 → declara o app como HOME (launcher)
-├── java/com/joao/echolauncher/
-│   └── MainActivity.kt                 → toda a lógica
-└── res/
-    ├── layout/activity_main.xml        → tela (relógio à esquerda, grade à direita)
-    ├── layout/item_app.xml             → cada ícone da grade
-    └── values/                         → textos, cores e tema
+adb shell appops set com.joao.echolauncher WRITE_SETTINGS allow
 ```
 
-Para mudar o número de colunas, altere `android:numColumns` em `activity_main.xml`.
-Para mudar as cores, edite `res/values/colors.xml`.
+Sem a segunda permissão, o modo noturno funciona do mesmo jeito, mas o brilho só baixa enquanto o launcher estiver na tela.
+
+### Ajuste de áudio do Echo (já feito)
+
+A ROM limita a memória de áudio por app a 1 MB, o que impedia o Metrolist de tocar. O ajuste foi adicionar ao `/system/build.prop`:
+
+```
+ro.af.client_heap_size_kbyte=4096
+```
+
+O backup do arquivo original está em `build.prop.backup`, no PC.
+
+## Estrutura
+
+```
+app/src/main/java/com/joao/echolauncher/
+├── MainActivity.kt       → tela inicial (dia, música, noite)
+├── Music.kt              → leitura do player que está tocando
+├── Weather.kt            → previsão do tempo (Open-Meteo)
+├── Alarms.kt             → alarmes: dados, armazenamento e agendamento
+├── AlarmReceiver.kt      → disparo do alarme e reagendamento após reiniciar
+├── AlarmRingActivity.kt  → tela do alarme tocando
+├── AlarmsActivity.kt     → lista de alarmes e timer
+└── AppsActivity.kt       → menu de apps
+```
+
+Horário do modo noturno: constante `NIGHT_END_HOUR` em `MainActivity.kt`.
+Localização do clima: `LAT` e `LON` em `Weather.kt`.

@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Echo Launcher</string>
-    <string name="tab_favorites">Favoritos</string>
-    <string name="tab_all">Todos os apps</string>
+    <string name="ask_anything">Pergunte qualquer coisa</string>
+    <string name="assistant">Falar com o assistente</string>
+    <string name="apps">Menu de apps</string>
     <string name="settings">Configurações</string>
-    <string name="empty_favorites">Nenhum favorito ainda.\nToque e segure um app em \"Todos os apps\" para fixar aqui.</string>
-    <string name="added_favorite">%1$s fixado nos favoritos</string>
-    <string name="removed_favorite">%1$s removido dos favoritos</string>
+    <string name="back">Voltar</string>
+    <string name="previous">Anterior</string>
+    <string name="play_pause">Tocar ou pausar</string>
+    <string name="next">Próxima</string>
+    <string name="album_art">Capa do álbum</string>
+    <string name="alarms">Alarmes</string>
+    <string name="new_alarm">Novo alarme</string>
+    <string name="quick_timer">Timer rápido</string>
+    <string name="all_apps">Todos os apps</string>
+    <string name="snooze">Soneca 10 min</string>
+    <string name="stop">Parar</string>
     <string name="cannot_open">Não foi possível abrir %1$s</string>
 </resources>

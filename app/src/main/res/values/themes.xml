@@ -2,10 +2,15 @@
 <resources>
     <style name="LauncherTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorAccent">@color/today</item>
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+
+    <!-- Tela do alarme tocando -->
+    <style name="RingTheme" parent="LauncherTheme">
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 </resources>

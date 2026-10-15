@@ -117,6 +117,35 @@ object AlarmStore {
             .minByOrNull { it.second }
 }
 
+/** Timer rápido: guarda quando ele termina para mostrar a contagem na tela. */
+object TimerStore {
+    private const val PREFS = "timer"
+    private const val KEY = "end_at"
+
+    fun start(ctx: Context, minutes: Int) {
+        val endAt = System.currentTimeMillis() + minutes * 60_000L
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY, endAt).apply()
+        AlarmScheduler.scheduleAt(ctx, AlarmScheduler.TIMER_ID, endAt, "Timer de ${label(minutes)}")
+    }
+
+    fun cancel(ctx: Context) {
+        AlarmScheduler.cancel(ctx, AlarmScheduler.TIMER_ID)
+        clear(ctx)
+    }
+
+    fun clear(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+    }
+
+    /** Milissegundos restantes (0 se não houver timer rodando). */
+    fun remaining(ctx: Context): Long {
+        val endAt = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY, 0L)
+        return (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
+    }
+
+    fun label(minutes: Int): String = if (minutes >= 60) "${minutes / 60} h" else "$minutes min"
+}
+
 /** Agenda os alarmes no sistema (AlarmManager). */
 object AlarmScheduler {
     const val EXTRA_ID = "alarm_id"

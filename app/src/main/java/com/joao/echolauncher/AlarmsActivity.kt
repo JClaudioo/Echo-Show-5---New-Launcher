@@ -37,7 +37,7 @@ class AlarmsActivity : Activity() {
 
         mapOf(R.id.timer5 to 5, R.id.timer10 to 10, R.id.timer15 to 15, R.id.timer30 to 30).forEach { (id, min) ->
             findViewById<View>(id).setOnClickListener {
-                AlarmScheduler.scheduleAt(this, AlarmScheduler.TIMER_ID, System.currentTimeMillis() + min * 60_000L, "Timer de $min min")
+                TimerStore.start(this, min)
                 Toast.makeText(this, "Timer de $min minutos iniciado", Toast.LENGTH_SHORT).show()
             }
         }

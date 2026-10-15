@@ -1,6 +1,7 @@
 package com.joao.echolauncher
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -42,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var clockBigDate: TextView
     private lateinit var alarmChipText: TextView
     private lateinit var alarmSwitch: Switch
+    private lateinit var timerChipText: TextView
     private lateinit var clockSmall: View
     private lateinit var clockSmallDate: TextView
     private lateinit var clockSmallAlarm: TextView
@@ -103,6 +105,15 @@ class MainActivity : Activity() {
 
     private val endPeek = Runnable { applyMode() }
 
+    /** Contagem regressiva do timer, atualizada a cada segundo. */
+    private val timerTick = object : Runnable {
+        override fun run() {
+            val left = TimerStore.remaining(this@MainActivity)
+            timerChipText.text = if (left > 0) formatTime(left + 999) else "Timer"
+            if (resumed && left > 0) handler.postDelayed(this, 1000)
+        }
+    }
+
     // ------------------------------------------------------------------ ciclo de vida
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,6 +132,7 @@ class MainActivity : Activity() {
         }
         findViewById<View>(R.id.alarmChip).setOnClickListener { openAlarms() }
         clockSmall.setOnClickListener { openAlarms() }
+        findViewById<View>(R.id.timerChip).setOnClickListener { showTimerOptions() }
         alarmSwitch.setOnCheckedChangeListener { _, checked ->
             if (bindingSwitch) return@setOnCheckedChangeListener
             homeAlarm?.let {
@@ -167,6 +179,8 @@ class MainActivity : Activity() {
         music.start()
         onMinuteTick()
         onMusicChanged()
+        handler.removeCallbacks(timerTick)
+        handler.post(timerTick)
     }
 
     override fun onPause() {
@@ -175,6 +189,7 @@ class MainActivity : Activity() {
         unregisterReceiver(timeReceiver)
         music.stop()
         handler.removeCallbacks(progressTick)
+        handler.removeCallbacks(timerTick)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -197,6 +212,7 @@ class MainActivity : Activity() {
         clockBigDate = findViewById(R.id.clockBigDate)
         alarmChipText = findViewById(R.id.alarmChipText)
         alarmSwitch = findViewById(R.id.alarmSwitch)
+        timerChipText = findViewById(R.id.timerChipText)
         clockSmall = findViewById(R.id.clockSmall)
         clockSmallDate = findViewById(R.id.clockSmallDate)
         clockSmallAlarm = findViewById(R.id.clockSmallAlarm)
@@ -286,7 +302,7 @@ class MainActivity : Activity() {
         // Brilho da janela: mínimo à noite, baixo durante a "espiada"
         val lp = window.attributes
         lp.screenBrightness = when {
-            night -> 0.01f
+            night -> 0.04f
             nightHours -> 0.15f
             else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
@@ -414,6 +430,28 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ alarmes
 
     private fun openAlarms() = startActivity(Intent(this, AlarmsActivity::class.java))
+
+    private fun showTimerOptions() {
+        val minutes = intArrayOf(5, 10, 15, 30, 60)
+        val running = TimerStore.remaining(this) > 0
+        val options = minutes.map { TimerStore.label(it) }.toMutableList()
+        if (running) options.add("Cancelar timer")
+
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(if (running) "Timer em andamento" else "Timer")
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which < minutes.size) {
+                    TimerStore.start(this, minutes[which])
+                    Toast.makeText(this, "Timer de ${TimerStore.label(minutes[which])} iniciado", Toast.LENGTH_SHORT).show()
+                } else {
+                    TimerStore.cancel(this)
+                }
+                handler.removeCallbacks(timerTick)
+                handler.post(timerTick)
+            }
+            .setNegativeButton("Fechar", null)
+            .show()
+    }
 
     private fun updateAlarmTexts() {
         val next = AlarmStore.next(this)
@@ -613,6 +651,6 @@ class MainActivity : Activity() {
         private const val NIGHT_END_HOUR = 8
         private const val PEEK_MS = 10_000L
         private const val WEATHER_INTERVAL_MS = 30 * 60_000L
-        private const val NIGHT_SYSTEM_BRIGHTNESS = 3
+        private const val NIGHT_SYSTEM_BRIGHTNESS = 10
     }
 }

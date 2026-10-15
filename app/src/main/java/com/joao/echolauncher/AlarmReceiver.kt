@@ -15,6 +15,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra(AlarmScheduler.EXTRA_ID, -1)
         val label = intent.getStringExtra(AlarmScheduler.EXTRA_LABEL) ?: ""
 
+        if (id == AlarmScheduler.TIMER_ID) TimerStore.clear(context)
+
         // Alarme da lista: desativa se for "uma vez" ou agenda a próxima repetição
         AlarmStore.all(context).firstOrNull { it.id == id }?.let { alarm ->
             if (alarm.days == 0) {

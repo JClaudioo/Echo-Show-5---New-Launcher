@@ -25,10 +25,10 @@
     <color name="music_sec">#FFE3A9B6</color>
 
     <!-- Modo noturno -->
-    <color name="night_red">#FFB3261E</color>
-    <color name="night_sec">#FFA33A30</color>
-    <color name="night_bar">#FF120302</color>
-    <color name="night_border">#FF3A0D09</color>
-    <color name="night_btn">#FF5C130E</color>
-    <color name="night_icon">#FFE05A4E</color>
+    <color name="night_red">#FFFF3B30</color>
+    <color name="night_sec">#FFE0564B</color>
+    <color name="night_bar">#FF1A0403</color>
+    <color name="night_border">#FF5E1711</color>
+    <color name="night_btn">#FF8A1C14</color>
+    <color name="night_icon">#FFFF8A80</color>
 </resources>

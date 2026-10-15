@@ -3,6 +3,12 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 2.1
+
+- Botões do widget de música maiores
+- Botão de timer ao lado do alarme, com contagem regressiva na tela
+- Modo noturno um pouco menos escuro
+
 ## Versão 2.0
 
 - **Tela do dia (tema azul-noite):** relógio, data, próximo alarme, clima de Ceres-GO, calendário e widget de música
@@ -41,6 +47,22 @@ adb shell appops set com.joao.echolauncher WRITE_SETTINGS allow
 ```
 
 Sem a segunda permissão, o modo noturno funciona do mesmo jeito, mas o brilho só baixa enquanto o launcher estiver na tela.
+
+### Tela sempre ligada
+
+O Echo fica sempre na tomada, então a tela não precisa apagar:
+
+```
+adb shell settings put global stay_on_while_plugged_in 7
+adb shell settings put system screen_off_timeout 2147483647
+```
+
+Para voltar ao normal (apagar depois de 1 minuto):
+
+```
+adb shell settings put global stay_on_while_plugged_in 0
+adb shell settings put system screen_off_timeout 60000
+```
 
 ### Ajuste de áudio do Echo (já feito)
 

@@ -3,6 +3,10 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 2.2
+
+- Widget de música sem o rótulo "YouTube Music", para os botões caberem
+
 ## Versão 2.1
 
 - Botões do widget de música maiores

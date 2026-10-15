@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Echo Launcher</string>
+    <string name="tab_favorites">Favoritos</string>
+    <string name="tab_all">Todos os apps</string>
+    <string name="settings">Configurações</string>
+    <string name="empty_favorites">Nenhum favorito ainda.\nToque e segure um app em \"Todos os apps\" para fixar aqui.</string>
+    <string name="added_favorite">%1$s fixado nos favoritos</string>
+    <string name="removed_favorite">%1$s removido dos favoritos</string>
+    <string name="cannot_open">Não foi possível abrir %1$s</string>
+</resources>

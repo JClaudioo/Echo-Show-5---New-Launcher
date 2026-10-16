@@ -197,100 +197,75 @@
                     android:background="@drawable/bg_music"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <ImageView
                         android:id="@+id/musicBigArt"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="45"
+                        android:layout_weight="40"
                         android:adjustViewBounds="true"
                         android:background="@drawable/bg_album"
                         android:contentDescription="@string/album_art"
                         android:scaleType="centerCrop" />
 
+                    <!-- Sem o rótulo "Tocando agora": título, artista, barra e botões cabem inteiros -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginStart="20dp"
-                        android:layout_weight="55"
+                        android:layout_marginStart="18dp"
+                        android:layout_weight="60"
+                        android:gravity="center_vertical"
                         android:orientation="vertical">
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_music"
-                                android:tint="@color/music_accent" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="Tocando agora"
-                                android:textColor="@color/music_sec"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
 
                         <TextView
                             android:id="@+id/musicBigTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
-                            android:maxLines="2"
+                            android:maxLines="1"
                             android:textColor="@color/music_text"
-                            android:textSize="24sp"
+                            android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/musicBigArtist"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:textColor="@color/music_sec"
                             android:textSize="15sp" />
 
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <ProgressBar
-                            android:id="@+id/musicBigProgress"
-                            style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="match_parent"
-                            android:layout_height="6dp"
-                            android:max="1000"
-                            android:progressBackgroundTint="@color/music_mid"
-                            android:progressTint="@color/music_accent" />
-
+                        <!-- Tempo atual · barra · duração, numa linha só -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <TextView
                                 android:id="@+id/musicBigPos"
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
+                                android:minWidth="30dp"
                                 android:textColor="@color/music_sec"
                                 android:textSize="11sp" />
+
+                            <ProgressBar
+                                android:id="@+id/musicBigProgress"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="0dp"
+                                android:layout_height="5dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:max="1000"
+                                android:progressBackgroundTint="@color/music_mid"
+                                android:progressTint="@color/music_accent" />
 
                             <TextView
                                 android:id="@+id/musicBigDur"
@@ -309,35 +284,35 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigPrev"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
                                 android:background="@drawable/bg_music_btn"
                                 android:contentDescription="@string/previous"
-                                android:padding="15dp"
+                                android:padding="14dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_prev"
                                 android:tint="@color/music_text" />
 
                             <ImageButton
                                 android:id="@+id/musicBigPlay"
-                                android:layout_width="60dp"
-                                android:layout_height="60dp"
+                                android:layout_width="54dp"
+                                android:layout_height="54dp"
                                 android:layout_marginStart="14dp"
                                 android:background="@drawable/bg_music_play"
                                 android:contentDescription="@string/play_pause"
-                                android:padding="18dp"
+                                android:padding="16dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_pause"
                                 android:tint="@color/music_bg" />
 
                             <ImageButton
                                 android:id="@+id/musicBigNext"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
                                 android:layout_marginStart="14dp"
                                 android:background="@drawable/bg_music_btn"
                                 android:contentDescription="@string/next"
-                                android:padding="15dp"
+                                android:padding="14dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_next"
                                 android:tint="@color/music_text" />

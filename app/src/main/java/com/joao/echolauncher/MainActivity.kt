@@ -6,6 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -25,6 +30,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.log10
 
 class MainActivity : Activity() {
 
@@ -38,13 +45,11 @@ class MainActivity : Activity() {
 
     // Relógio grande / pequeno
     private lateinit var clockBig: View
-    private lateinit var clockBigDate: TextView
     private lateinit var alarmChipText: TextView
     private lateinit var alarmChip: View
     private lateinit var alarmChipIcon: ImageView
     private lateinit var timerChipText: TextView
     private lateinit var clockSmall: View
-    private lateinit var clockSmallDate: TextView
     private lateinit var clockSmallAlarm: TextView
 
     // Música
@@ -63,10 +68,16 @@ class MainActivity : Activity() {
     private lateinit var musicSmallPlay: ImageButton
 
     // Clima e calendário
-    private lateinit var weatherIcon: ImageView
+    private lateinit var weatherCard: View
+    private lateinit var weatherFlash: View
+    private lateinit var weatherAnim: WeatherAnimView
     private lateinit var weatherTemp: TextView
     private lateinit var weatherSummary: TextView
-    private lateinit var weatherDays: LinearLayout
+    private lateinit var weatherHours: LinearLayout
+    private lateinit var weatherDaysLeft: LinearLayout
+    private lateinit var weatherDaysRight: LinearLayout
+    private val weatherBg = GradientDrawable()
+    private var weatherAlert = false
     private lateinit var calMonth: TextView
     private lateinit var calWeekday: TextView
     private lateinit var calDay: TextView
@@ -88,6 +99,24 @@ class MainActivity : Activity() {
     private var lastLayout = ""
     private var homeAlarm: Alarm? = null
     private var resumed = false
+
+    // Brilho automático pelo sensor de luz (fora do modo noturno)
+    private lateinit var sensorManager: SensorManager
+    private var lightSensor: Sensor? = null
+    private var smoothedLux = -1f
+    private var autoBrightness = -1f
+    private var lastBrightnessChange = 0L
+
+    private val lightListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val lux = event.values[0].coerceAtLeast(0f)
+            // Média suave para não ficar piscando com sombras rápidas
+            smoothedLux = if (smoothedLux < 0f) lux else smoothedLux * 0.8f + lux * 0.2f
+            onLightChanged()
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
 
     private val timeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = onMinuteTick()
@@ -120,6 +149,8 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         bindViews()
+        sensorManager = getSystemService(SensorManager::class.java)
+        lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
         music = MusicWatcher(this) { onMusicChanged() }
 
         findViewById<View>(R.id.btnAssistant).setOnClickListener {
@@ -182,6 +213,7 @@ class MainActivity : Activity() {
         onMusicChanged()
         handler.removeCallbacks(timerTick)
         handler.post(timerTick)
+        lightSensor?.let { sensorManager.registerListener(lightListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
     override fun onPause() {
@@ -189,6 +221,8 @@ class MainActivity : Activity() {
         resumed = false
         unregisterReceiver(timeReceiver)
         music.stop()
+        weatherAnim.setRunning(false)
+        sensorManager.unregisterListener(lightListener)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(timerTick)
     }
@@ -210,13 +244,11 @@ class MainActivity : Activity() {
         nightRoot = findViewById(R.id.nightRoot)
 
         clockBig = findViewById(R.id.clockBig)
-        clockBigDate = findViewById(R.id.clockBigDate)
         alarmChipText = findViewById(R.id.alarmChipText)
         alarmChip = findViewById(R.id.alarmChip)
         alarmChipIcon = findViewById(R.id.alarmChipIcon)
         timerChipText = findViewById(R.id.timerChipText)
         clockSmall = findViewById(R.id.clockSmall)
-        clockSmallDate = findViewById(R.id.clockSmallDate)
         clockSmallAlarm = findViewById(R.id.clockSmallAlarm)
 
         musicBig = findViewById(R.id.musicBig)
@@ -233,10 +265,28 @@ class MainActivity : Activity() {
         musicSmallArtist = findViewById(R.id.musicSmallArtist)
         musicSmallPlay = findViewById(R.id.musicSmallPlay)
 
-        weatherIcon = findViewById(R.id.weatherIcon)
+        weatherCard = findViewById(R.id.weatherCard)
+        weatherFlash = findViewById(R.id.weatherFlash)
+        weatherAnim = findViewById(R.id.weatherAnim)
         weatherTemp = findViewById(R.id.weatherTemp)
         weatherSummary = findViewById(R.id.weatherSummary)
-        weatherDays = findViewById(R.id.weatherDays)
+        weatherHours = findViewById(R.id.weatherHours)
+        weatherDaysLeft = findViewById(R.id.weatherDaysLeft)
+        weatherDaysRight = findViewById(R.id.weatherDaysRight)
+
+        // Card do clima: fundo arredondado (cor muda com o tempo) e cantos recortados
+        weatherBg.cornerRadius = 18 * dp()
+        weatherBg.setColor(WeatherRepo.background(WeatherScene.CLOUD))
+        weatherCard.background = weatherBg
+        weatherCard.clipToOutline = true
+        // A cada quadro da animação: clarão do raio e pulso da borda do alerta
+        weatherAnim.onFrame = { flash, pulse ->
+            weatherFlash.alpha = flash * 0.10f
+            if (weatherAlert) {
+                val alpha = (0.35f + 0.65f * pulse) * 255
+                weatherBg.setStroke((2 * dp()).toInt(), (alpha.toInt() shl 24) or 0x8EC5FF)
+            }
+        }
         calMonth = findViewById(R.id.calMonth)
         calWeekday = findViewById(R.id.calWeekday)
         calDay = findViewById(R.id.calDay)
@@ -256,8 +306,6 @@ class MainActivity : Activity() {
     private fun onMinuteTick() {
         val now = Date()
         val dateText = SimpleDateFormat("EEEE, d 'de' MMMM", ptBR).format(now).capitalizeFirst()
-        clockBigDate.text = dateText
-        clockSmallDate.text = dateText
         nightDate.text = dateText
 
         val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
@@ -270,7 +318,35 @@ class MainActivity : Activity() {
         updateNightBrightness()
         applyMode()
 
+        // Recalcula "chuva em X min" com a previsão já baixada; baixa de novo a cada 30 min
+        loadCachedWeather()
         if (System.currentTimeMillis() - lastWeatherFetch > WEATHER_INTERVAL_MS) fetchWeather()
+    }
+
+    /**
+     * Brilho automático: converte a luz do ambiente (lux) em brilho de tela.
+     * Escala logarítmica, como o olho percebe: quarto escuro ≈ 10%, sala acesa ≈ 70%, sol ≈ 100%.
+     * Só vale fora do modo noturno (00h–08h), que tem o brilho próprio.
+     */
+    private fun onLightChanged() {
+        if (isNightHours() || smoothedLux < 0f) return
+        val target = (0.10f + 0.30f * log10(smoothedLux + 1f)).coerceIn(MIN_AUTO_BRIGHTNESS, 1f)
+        val now = System.currentTimeMillis()
+        if (autoBrightness >= 0f) {
+            if (abs(target - autoBrightness) < 0.04f) return
+            if (now - lastBrightnessChange < 1500) return
+        }
+        lastBrightnessChange = now
+        autoBrightness = target
+        applyMode()
+        // Com a permissão do adb, também ajusta o brilho do sistema (vale para os outros apps)
+        if (Settings.System.canWrite(this)) {
+            try {
+                Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, (target * 255).toInt().coerceIn(1, 255))
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun isNightHours(): Boolean =
@@ -294,6 +370,8 @@ class MainActivity : Activity() {
         nightRoot.visibility = if (night) View.VISIBLE else View.GONE
         dayRoot.visibility = if (night) View.GONE else View.VISIBLE
         nightPlayer.visibility = if (night && playing) View.VISIBLE else View.GONE
+        // Animação do clima só roda com a tela do dia visível (para no modo noturno)
+        weatherAnim.setRunning(!night && resumed)
 
         // Troca de posição: música vai para o espaço grande e o relógio para o pequeno
         clockBig.visibility = if (playing) View.GONE else View.VISIBLE
@@ -306,6 +384,7 @@ class MainActivity : Activity() {
         lp.screenBrightness = when {
             night -> 0.04f
             nightHours -> 0.15f
+            autoBrightness >= 0f -> autoBrightness
             else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
         window.attributes = lp
@@ -541,6 +620,7 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ clima
 
+    /** Mostra a última previsão baixada. Chamado a cada minuto para atualizar "chuva em X min". */
     private fun loadCachedWeather() {
         val json = getSharedPreferences("weather", MODE_PRIVATE).getString("json", null) ?: return
         try {
@@ -566,44 +646,60 @@ class MainActivity : Activity() {
 
     private fun showWeather(data: WeatherData) {
         weatherTemp.text = "${data.temp}°"
-        weatherIcon.setImageResource(WeatherRepo.icon(data.code))
         weatherSummary.text = data.summary
+        weatherSummary.setTextColor(if (data.alert) 0xFFFFFFFF.toInt() else getColor(R.color.weather_text))
+        weatherSummary.setTypeface(null, if (data.alert) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
 
-        weatherDays.removeAllViews()
-        val dp = resources.displayMetrics.density
-        data.days.forEach { day ->
+        // Fundo do card muda conforme o tempo; alerta = borda azul pulsando (sem som)
+        weatherAlert = data.alert
+        weatherBg.setColor(WeatherRepo.background(data.scene))
+        weatherBg.setStroke(if (data.alert) (2 * dp()).toInt() else 0, getColor(R.color.accent))
+        if (weatherAnim.scene != data.scene) weatherAnim.scene = data.scene
+
+        // Chance de chuva nas próximas 5 horas
+        weatherHours.removeAllViews()
+        data.hours.forEach { h ->
+            weatherHours.addView(TextView(this).apply {
+                gravity = Gravity.CENTER
+                textSize = 11f
+                setTextColor(getColor(R.color.weather_text))
+                val color = if (h.rainChance >= 50) "#9CC9F5" else "#B9CFE3"
+                text = android.text.Html.fromHtml("${h.label}<br><b><font color='$color'>${h.rainChance}%</font></b>", android.text.Html.FROM_HTML_MODE_LEGACY)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+        }
+
+        // Próximos 6 dias: 3 na coluna da esquerda, 3 na da direita
+        weatherDaysLeft.removeAllViews()
+        weatherDaysRight.removeAllViews()
+        data.days.forEachIndexed { i, day ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                setPadding(0, (2 * dp()).toInt(), 0, (2 * dp()).toInt())
             }
             row.addView(TextView(this).apply {
                 text = day.label
                 setTextColor(getColor(R.color.weather_text))
                 textSize = 12f
-                layoutParams = LinearLayout.LayoutParams((32 * dp).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            })
-            row.addView(ImageView(this).apply {
-                setImageResource(WeatherRepo.icon(day.code))
-                layoutParams = LinearLayout.LayoutParams((16 * dp).toInt(), (16 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             row.addView(TextView(this).apply {
                 text = "${day.max}°"
                 setTextColor(getColor(R.color.text_primary))
                 textSize = 12f
-                gravity = Gravity.END
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             row.addView(TextView(this).apply {
                 text = "${day.min}°"
                 setTextColor(getColor(R.color.weather_sec))
                 textSize = 12f
                 gravity = Gravity.END
-                layoutParams = LinearLayout.LayoutParams((30 * dp).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams((30 * dp()).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
             })
-            weatherDays.addView(row)
+            (if (i < 3) weatherDaysLeft else weatherDaysRight).addView(row)
         }
     }
+
+    private fun dp(): Float = resources.displayMetrics.density
 
     // ------------------------------------------------------------------ utilidades
 
@@ -640,5 +736,7 @@ class MainActivity : Activity() {
         private const val PEEK_MS = 10_000L
         private const val WEATHER_INTERVAL_MS = 30 * 60_000L
         private const val NIGHT_SYSTEM_BRIGHTNESS = 10
+        /** Brilho mínimo do automático (quarto escuro, fora do modo noturno). */
+        private const val MIN_AUTO_BRIGHTNESS = 0.08f
     }
 }

@@ -3,6 +3,18 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 2.6
+
+- Brilho automático pelo sensor de luz do Echo (fora do modo noturno): quarto escuro ≈ 10%, ambiente claro até 100%
+- Com a permissão WRITE_SETTINGS (já liberada na 2.0), o brilho vale também para os outros apps
+
+## Versão 2.5
+
+- Novo layout (modelo B): relógio só com a hora, alarme e timer ao lado; calendário largo abaixo do relógio; música menor e clima grande à direita
+- Clima animado: sol, nublado, chuva fraca, chuva forte com raios e noite limpa (as animações param no modo noturno)
+- Chance de chuva nas próximas 5 horas e previsão de 6 dias
+- Alerta de chuva chegando ("Chuva forte em 40 min"): borda azul pulsando, sem som
+
 ## Versão 2.4
 
 - Painel de volume próprio (azul de dia, vermelho à noite) em qualquer app, no lugar do painel branco do sistema

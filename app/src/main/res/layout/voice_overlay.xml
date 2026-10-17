@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Assistente de voz (3.1): borda vermelha ouvindo + faixa com o que foi entendido + resposta.
+     Não intercepta toques: a tela continua usável por baixo. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/voiceOverlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="false"
+    android:focusable="false"
+    android:visibility="gone">
+
+    <View
+        android:id="@+id/voiceBorder"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_voice_border" />
+
+    <!-- Ouvindo -->
+    <LinearLayout
+        android:id="@+id/voiceListen"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_voice_listen"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="22dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <View
+                android:id="@+id/voiceBar0"
+                android:layout_width="4dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="0dp"
+                android:background="@drawable/bg_voice_bar" />
+
+            <View
+                android:id="@+id/voiceBar1"
+                android:layout_width="4dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="3dp"
+                android:background="@drawable/bg_voice_bar" />
+
+            <View
+                android:id="@+id/voiceBar2"
+                android:layout_width="4dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="3dp"
+                android:background="@drawable/bg_voice_bar" />
+
+            <View
+                android:id="@+id/voiceBar3"
+                android:layout_width="4dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="3dp"
+                android:background="@drawable/bg_voice_bar" />
+
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:text="Ouvindo…"
+            android:textColor="@color/night_sec"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/voicePartial"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:ellipsize="start"
+            android:maxWidth="420dp"
+            android:maxLines="1"
+            android:textColor="#FFFFE9E6"
+            android:textSize="19sp" />
+    </LinearLayout>
+
+    <!-- Resposta -->
+    <LinearLayout
+        android:id="@+id/voiceReply"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_voice_reply"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/voiceReplyIcon"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_power_on"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
+            android:src="@drawable/ic_check"
+            android:tint="@color/bg" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/voiceReplyText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="460dp"
+                android:textColor="@color/text_primary"
+                android:textSize="19sp" />
+
+            <TextView
+                android:id="@+id/voiceHeard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="460dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

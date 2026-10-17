@@ -3,6 +3,33 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1 — assistente de voz
+
+- Diga **"ei eco"** (das 08h às 00h, com a tela inicial aberta) ou toque no microfone (qualquer hora)
+- Borda vermelha enquanto ouve; resposta na tela por 3 s e falada de dia
+- Tudo offline (Vosk). Comandos: hora, alarme (ligar/desligar/criar), timer (iniciar/pausar/continuar/cancelar/quanto falta), música (tocar/pausar/próxima/anterior), volume e ar (ligar/desligar/temperatura/dormir/turbo)
+
+Configurar (uma vez):
+
+```
+# 1. Modelo de voz em português (31 MB)
+cd ~/Downloads
+wget https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+unzip vosk-model-small-pt-0.3.zip
+adb push vosk-model-small-pt-0.3 /sdcard/Android/data/com.joao.echolauncher/files/
+
+# 2. Microfone
+adb shell pm grant com.joao.echolauncher android.permission.RECORD_AUDIO
+
+# 3. Voz em português (RHVoice, F-Droid): instalar o APK, abrir o app e baixar a voz "Leticia-F123"
+adb install -r RHVoice.apk
+adb shell settings put secure tts_default_synth com.github.olga_yakovleva.rhvoice.android
+
+# 4. Reabrir o launcher
+adb shell am force-stop com.joao.echolauncher
+adb shell am start -n com.joao.echolauncher/.MainActivity
+```
+
 ## Versão 3.0.7 — fechamento da 3.0
 
 - Velocidades do ar confirmadas no aparelho: auto, low, mid (média), high e strength (turbo); o Turbo volta à velocidade anterior

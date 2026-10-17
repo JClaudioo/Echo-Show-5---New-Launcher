@@ -854,4 +854,7 @@
 
     <!-- ============================== CARTÃO DO TIMER ============================== -->
     <include layout="@layout/timer_panel" />
+
+    <!-- ============================== ASSISTENTE DE VOZ ============================== -->
+    <include layout="@layout/voice_overlay" />
 </FrameLayout>

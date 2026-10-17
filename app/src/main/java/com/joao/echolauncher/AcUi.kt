@@ -14,7 +14,7 @@ import android.widget.Toast
  */
 class AcUi(private val activity: Activity) {
 
-    private val ac = AirConditioner(activity) { render() }
+    val ac = AirConditioner(activity) { render() }
 
     private val chip: View = activity.findViewById(R.id.acChip)
     private val chipIcon: ImageView = activity.findViewById(R.id.acChipIcon)

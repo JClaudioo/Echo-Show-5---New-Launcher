@@ -23,7 +23,7 @@
             android:layout_weight="63"
             android:orientation="vertical">
 
-            <!-- Barra de cima: ar, luz, microfone e apps -->
+            <!-- Barra de cima: ar, luz e apps -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -77,13 +77,13 @@
                         android:tint="@color/text_muted" />
                 </LinearLayout>
 
-                <!-- Atalho da luz (entra na 3.2) -->
+                <!-- Atalho da luz (entra quando a lâmpada chegar) -->
                 <LinearLayout
                     android:id="@+id/lightChip"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_marginStart="10dp"
-                    android:layout_weight="1"
+                    android:layout_weight="1.2"
                     android:background="@drawable/bg_dashed"
                     android:clickable="true"
                     android:focusable="true"
@@ -104,23 +104,10 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:maxLines="1"
-                        android:text="Luz"
+                        android:text="Luz · em breve"
                         android:textColor="@color/text_muted"
                         android:textSize="15sp" />
                 </LinearLayout>
-
-                <!-- Microfone (assistente de voz na 3.1) -->
-                <ImageButton
-                    android:id="@+id/btnMic"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_pill"
-                    android:contentDescription="@string/assistant"
-                    android:padding="14dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_mic"
-                    android:tint="@color/accent" />
 
                 <ImageButton
                     android:id="@+id/btnApps"
@@ -855,6 +842,4 @@
     <!-- ============================== CARTÃO DO TIMER ============================== -->
     <include layout="@layout/timer_panel" />
 
-    <!-- ============================== ASSISTENTE DE VOZ ============================== -->
-    <include layout="@layout/voice_overlay" />
 </FrameLayout>

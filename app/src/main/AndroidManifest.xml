@@ -11,8 +11,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Brilho no modo noturno (liberada pelo adb) -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-    <!-- Assistente de voz (3.1) -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Android 11+: permite listar os apps instalados -->
     <queries>

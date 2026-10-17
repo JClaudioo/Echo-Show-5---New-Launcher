@@ -11,10 +11,8 @@ android {
         applicationId = "com.joao.echolauncher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 19
-        versionName = "3.1.1"
-        // O Echo é 32 bits: só a biblioteca nativa armeabi-v7a do Vosk entra no APK
-        ndk { abiFilters += "armeabi-v7a" }
+        versionCode = 20
+        versionName = "3.0.8"
     }
 
     // Chave fixa: todo APK sai com a mesma assinatura, então dá para
@@ -51,10 +49,4 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
-}
-
-dependencies {
-    // Reconhecimento de voz offline (assistente da 3.1)
-    implementation("com.alphacephei:vosk-android:0.3.47@aar")
-    implementation("net.java.dev.jna:jna:5.13.0@aar")
 }

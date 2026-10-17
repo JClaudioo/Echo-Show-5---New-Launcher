@@ -55,7 +55,6 @@ class MainActivity : Activity() {
     private lateinit var timerChipIcon: View
     private lateinit var timerChipRing: TimerRingView
     private lateinit var timerUi: TimerUi
-    private lateinit var voice: VoiceAssistant
     private lateinit var clockSmall: View
     private lateinit var clockSmallAlarm: TextView
 
@@ -183,21 +182,6 @@ class MainActivity : Activity() {
             handler.post(timerTick)
         }
 
-        // Assistente de voz (3.1): "ei eco" de dia, ou toque no microfone
-        voice = VoiceAssistant(
-            this,
-            HomeVoiceActions(this, music, acUi.ac, { updateAlarmTexts() }, {
-                handler.removeCallbacks(timerTick)
-                handler.post(timerTick)
-            }),
-        ) { isNightHours() }
-        findViewById<View>(R.id.btnMic).setOnClickListener {
-            val problem = voice.problem
-            if (problem != null) Toast.makeText(this, problem, Toast.LENGTH_LONG).show() else voice.listenNow()
-        }
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
-        }
         findViewById<View>(R.id.btnApps).setOnClickListener {
             startActivity(Intent(this, AppsActivity::class.java))
         }
@@ -257,17 +241,6 @@ class MainActivity : Activity() {
         handler.post(timerTick)
         lightSensor?.let { sensorManager.registerListener(lightListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
         acUi.refresh()
-        voice.resume()
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC && resumed) voice.resume()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        voice.destroy()
     }
 
     override fun onPause() {
@@ -282,7 +255,6 @@ class MainActivity : Activity() {
         if (acUi.isOpen) acUi.close()
         if (musicUi.isOpen) musicUi.close()
         if (timerUi.isOpen) timerUi.close()
-        voice.pause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -388,8 +360,6 @@ class MainActivity : Activity() {
 
         // Estado do ar a cada minuto (só com a tela do dia)
         if (!isNightHours()) acUi.refresh()
-        // Palavra-chave só das 08h às 00h
-        voice.onMinute()
     }
 
     /**
@@ -805,7 +775,6 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val REQ_MIC = 7
         /** O modo noturno vale das 00h até esta hora. */
         private const val NIGHT_END_HOUR = 8
         private const val PEEK_MS = 10_000L

@@ -1,57 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Alarme tocando (3.0.5): tela cheia, sem a barra do Android, tudo dentro de ~360 de altura -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:gravity="center"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="40dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="40dp"
+    android:paddingBottom="20dp">
 
     <ImageView
+        android:id="@+id/ringIcon"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_alarm"
         android:tint="@color/accent" />
 
-    <TextClock
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-thin"
-        android:format12Hour="HH:mm"
-        android:format24Hour="HH:mm"
-        android:includeFontPadding="false"
-        android:textColor="@color/text_primary"
-        android:textSize="120sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/ringLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="@color/text_secondary"
-        android:textSize="24sp" />
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:includeFontPadding="false"
+            android:textColor="@color/text_primary"
+            android:textSize="108sp" />
+
+        <TextView
+            android:id="@+id/ringLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="19sp" />
+    </LinearLayout>
 
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/ringSnooze"
-            android:layout_width="220dp"
+            android:layout_width="0dp"
             android:layout_height="64dp"
+            android:layout_weight="1"
             android:background="@drawable/bg_button"
-            android:text="@string/snooze"
+            android:text="Soneca · 10 min"
             android:textAllCaps="false"
             android:textColor="@color/text_primary"
             android:textSize="20sp" />
 
         <Button
             android:id="@+id/ringStop"
-            android:layout_width="220dp"
+            android:layout_width="0dp"
             android:layout_height="64dp"
             android:layout_marginStart="16dp"
+            android:layout_weight="1"
             android:background="@drawable/bg_button_primary"
             android:text="@string/stop"
             android:textAllCaps="false"

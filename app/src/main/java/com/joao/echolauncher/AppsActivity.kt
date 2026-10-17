@@ -46,6 +46,7 @@ class AppsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        hideSystemBars()
         loadApps()
     }
 

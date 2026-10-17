@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
@@ -32,7 +34,8 @@ class AlarmRingActivity : Activity() {
         setContentView(R.layout.activity_ring)
 
         label = intent.getStringExtra(AlarmScheduler.EXTRA_LABEL) ?: ""
-        findViewById<TextView>(R.id.ringLabel).text = if (label.isNotBlank()) label else "Alarme"
+        val today = java.text.SimpleDateFormat("EEEE, d 'de' MMMM", java.util.Locale("pt", "BR")).format(java.util.Date())
+        findViewById<TextView>(R.id.ringLabel).text = (if (label.isNotBlank()) label else "Alarme") + " · " + today.replaceFirstChar { it.uppercase() }
 
         findViewById<View>(R.id.ringStop).setOnClickListener { dismiss() }
         findViewById<View>(R.id.ringSnooze).setOnClickListener {
@@ -40,9 +43,27 @@ class AlarmRingActivity : Activity() {
             dismiss()
         }
 
+        // Ícone balançando enquanto toca
+        ObjectAnimator.ofFloat(findViewById(R.id.ringIcon), View.ROTATION, -14f, 14f).apply {
+            duration = 300
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+
         startSound()
         // Para sozinho depois de 10 minutos
         handler.postDelayed({ dismiss() }, 10 * 60_000L)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideSystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     private fun startSound() {

@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var dayRoot: ViewGroup
     private lateinit var nightRoot: View
     private lateinit var acUi: AcUi
+    private lateinit var musicUi: MusicUi
 
     // Relógio grande / pequeno
     private lateinit var clockBig: View
@@ -158,6 +159,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "O assistente de voz chega na versão 3.1", Toast.LENGTH_SHORT).show()
         }
         acUi = AcUi(this)
+        musicUi = MusicUi(this, music) { openMusicApp() }
         findViewById<View>(R.id.btnApps).setOnClickListener {
             startActivity(Intent(this, AppsActivity::class.java))
         }
@@ -187,7 +189,7 @@ class MainActivity : Activity() {
             findViewById<View>(id).setOnClickListener { music.next() }
         }
         musicSmall.setOnClickListener { onMusicCardPressed() }
-        musicBig.setOnClickListener { openMusicApp() }
+        musicBig.setOnClickListener { if (music.controller != null) musicUi.open() else openMusicApp() }
 
         // Toque na tela à noite: mostra a tela do dia por 10 segundos
         nightRoot.setOnClickListener {
@@ -229,6 +231,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(timerTick)
         if (acUi.isOpen) acUi.close()
+        if (musicUi.isOpen) musicUi.close()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -240,6 +243,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (acUi.isOpen) acUi.close()
+        if (musicUi.isOpen) musicUi.close()
     }
 
     // ------------------------------------------------------------------ views
@@ -376,6 +380,7 @@ class MainActivity : Activity() {
         lastLayout = layout
 
         if (night && acUi.isOpen) acUi.close()
+        if (night && musicUi.isOpen) musicUi.close()
         nightRoot.visibility = if (night) View.VISIBLE else View.GONE
         dayRoot.visibility = if (night) View.GONE else View.VISIBLE
         nightPlayer.visibility = if (night && playing) View.VISIBLE else View.GONE
@@ -478,6 +483,7 @@ class MainActivity : Activity() {
         applyMode()
         handler.removeCallbacks(progressTick)
         if (playing && resumed) handler.post(progressTick) else updateProgress()
+        musicUi.render()
     }
 
     private fun updateProgress() {
@@ -493,10 +499,11 @@ class MainActivity : Activity() {
     }
 
     private fun onMusicCardPressed() {
-        if (!music.hasPermission()) {
-            startSafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "Configurações")
-        } else {
-            openMusicApp()
+        when {
+            !music.hasPermission() ->
+                startSafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "Configurações")
+            music.controller != null -> musicUi.open()
+            else -> openMusicApp()
         }
     }
 

@@ -31,6 +31,7 @@ class AlarmsActivity : Activity() {
         grid.adapter = adapter
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<View>(R.id.alarmsScrim).setOnClickListener { finish() } // toque fora do cartão
         findViewById<View>(R.id.btnNewAlarm).setOnClickListener {
             editAlarm(Alarm(AlarmStore.newId(this), 6, 30, 0b0111110, "", true), isNew = true)
         }
@@ -46,7 +47,13 @@ class AlarmsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        hideSystemBars()
         reload()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     private fun reload() {
@@ -118,6 +125,7 @@ class AlarmsActivity : Activity() {
             val alarm = items[position]
             val active = alarm.enabled
 
+            view.setBackgroundResource(if (active) R.drawable.bg_alarm_on else R.drawable.bg_alarm_off)
             view.findViewById<TextView>(R.id.alarmTime).apply {
                 text = alarm.timeText()
                 setTextColor(getColor(if (active) R.color.text_primary else R.color.text_muted))

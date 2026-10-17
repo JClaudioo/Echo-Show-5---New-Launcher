@@ -55,7 +55,8 @@
             android:name=".AlarmsActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/CardTheme" />
 
         <activity
             android:name=".AlarmRingActivity"

@@ -840,4 +840,7 @@
 
     <!-- ============================== PAINEL DO AR ============================== -->
     <include layout="@layout/ac_panel" />
+
+    <!-- ============================== CARTÃO DE MÚSICA ============================== -->
+    <include layout="@layout/music_panel" />
 </FrameLayout>

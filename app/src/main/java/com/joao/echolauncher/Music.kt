@@ -138,6 +138,8 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
         if (isPlaying) c.pause() else c.play()
     }
 
+    fun seekTo(ms: Long) = controller?.transportControls?.seekTo(ms)
+
     fun previous() = controller?.transportControls?.skipToPrevious()
     fun next() = controller?.transportControls?.skipToNext()
 }

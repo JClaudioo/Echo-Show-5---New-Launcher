@@ -31,10 +31,10 @@ data class AcState(
         const val FAN_TURBO = "strength"
         /** Modos que o ar (só frio) aceita, na ordem do toque no painel. */
         val MODES = listOf("cold", "wind", "wet", "auto")
-        val MODE_LABELS = mapOf("cold" to "Resfriar", "wind" to "Ventilar", "wet" to "Secar", "auto" to "Auto", "hot" to "Aquecer")
+        val MODE_LABELS = mapOf("cold" to "Frio", "wind" to "Ventilar", "wet" to "Secar", "auto" to "Auto", "hot" to "Aquecer")
         /** Velocidades confirmadas no aparelho. "mute" = silencioso. */
         val FANS = listOf("auto", "mute", "low", "high")
-        val FAN_LABELS = mapOf("auto" to "Auto", "mute" to "Silencioso", "low" to "Baixa", "middle" to "Média", "high" to "Alta", "strength" to "Turbo")
+        val FAN_LABELS = mapOf("auto" to "Auto", "mute" to "Silêncio", "low" to "Baixa", "middle" to "Média", "high" to "Alta", "strength" to "Turbo")
 
         fun from(dps: JSONObject, old: AcState): AcState = old.copy(
             on = if (dps.has("1")) dps.optBoolean("1") else old.on,

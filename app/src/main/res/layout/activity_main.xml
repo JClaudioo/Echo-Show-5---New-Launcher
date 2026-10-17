@@ -725,7 +725,7 @@
             android:autoSizeMaxTextSize="200sp"
             android:autoSizeMinTextSize="60sp"
             android:autoSizeTextType="uniform"
-            android:fontFamily="sans-serif-thin"
+            android:fontFamily="sans-serif-medium"
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
             android:gravity="center"

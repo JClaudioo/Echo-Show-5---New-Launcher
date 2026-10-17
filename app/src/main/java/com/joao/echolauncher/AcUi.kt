@@ -69,11 +69,6 @@ class AcUi(private val activity: Activity) {
             val next = list[(list.indexOf(ac.state.mode) + 1) % list.size]
             ac.setMode(next)
         }
-        activity.findViewById<View>(R.id.tileFan).setOnClickListener {
-            val list = AcState.FANS
-            val current = if (ac.state.turbo) fanBeforeTurbo else ac.state.fan
-            ac.setFan(list[(list.indexOf(current) + 1) % list.size])
-        }
         activity.findViewById<View>(R.id.tileTurbo).setOnClickListener {
             if (ac.state.turbo) ac.setFan(fanBeforeTurbo) else {
                 fanBeforeTurbo = ac.state.fan
@@ -81,7 +76,6 @@ class AcUi(private val activity: Activity) {
             }
         }
         activity.findViewById<View>(R.id.tileSleep).setOnClickListener { ac.setSleep(!ac.state.sleep) }
-        activity.findViewById<View>(R.id.tileSwing).setOnClickListener { ac.setSwing(!ac.state.swing) }
 
         render()
     }
@@ -149,10 +143,8 @@ class AcUi(private val activity: Activity) {
         }
 
         tile(R.id.tileMode, s.modeLabel(), false)
-        tile(R.id.tileFan, s.fanLabel(), false)
         tile(R.id.tileSleep, if (s.sleep) "Ligado" else "Desligado", s.sleep)
         tile(R.id.tileTurbo, if (s.turbo) "Ligado" else "Desligado", s.turbo)
-        tile(R.id.tileSwing, if (s.swing) "Ligado" else "Desligado", s.swing)
 
         status.text = when (link) {
             AirConditioner.Link.SENDING -> "Enviando…"

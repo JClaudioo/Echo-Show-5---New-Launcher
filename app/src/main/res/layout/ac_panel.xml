@@ -82,7 +82,7 @@
             <com.joao.echolauncher.AcView
                 android:id="@+id/acView"
                 android:layout_width="0dp"
-                android:layout_weight="0.62"
+                android:layout_weight="0.42"
                 android:layout_height="match_parent" />
 
             <!-- Temperatura, régua e opções -->
@@ -103,7 +103,7 @@
                     android:layout_marginTop="-6dp"
                     android:text="23°"
                     android:textColor="@color/text_primary"
-                    android:textSize="60sp" />
+                    android:textSize="64sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -182,221 +182,159 @@
                     <LinearLayout
                         android:id="@+id/tileMode"
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="76dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_tile"
                         android:clickable="true"
                         android:focusable="true"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:padding="8dp">
+                        android:paddingStart="14dp"
+                        android:paddingEnd="10dp">
 
-                        <ImageView
-                            android:id="@+id/tileModeIcon"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_snow"
-                            android:tint="@color/text_muted" />
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Modo"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/tileModeIcon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_snow"
+                                android:tint="@color/text_muted" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:maxLines="1"
+                                android:text="Modo"
+                                android:textColor="@color/text_muted"
+                                android:textSize="14sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileModeValue"
+                            android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="Resfriar"
                             android:textColor="@color/text_primary"
-                            android:textSize="13sp"
+                            android:includeFontPadding="false"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/tileFan"
-                        android:layout_width="0dp"
-                        android:layout_height="64dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_tile"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:orientation="vertical"
-                        android:padding="8dp">
-
-                        <ImageView
-                            android:id="@+id/tileFanIcon"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_fan"
-                            android:tint="@color/text_muted" />
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Vento"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:id="@+id/tileFanValue"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Auto"
-                            android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/tileSleep"
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="76dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="10dp"
                         android:background="@drawable/bg_tile"
                         android:clickable="true"
                         android:focusable="true"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:padding="8dp">
+                        android:paddingStart="14dp"
+                        android:paddingEnd="10dp">
 
-                        <ImageView
-                            android:id="@+id/tileSleepIcon"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_moon"
-                            android:tint="@color/text_muted" />
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Dormir"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/tileSleepIcon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_moon"
+                                android:tint="@color/text_muted" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:maxLines="1"
+                                android:text="Dormir"
+                                android:textColor="@color/text_muted"
+                                android:textSize="14sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileSleepValue"
+                            android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="Desligado"
                             android:textColor="@color/text_primary"
-                            android:textSize="13sp"
+                            android:includeFontPadding="false"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/tileTurbo"
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="76dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="10dp"
                         android:background="@drawable/bg_tile"
                         android:clickable="true"
                         android:focusable="true"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:padding="8dp">
+                        android:paddingStart="14dp"
+                        android:paddingEnd="10dp">
 
-                        <ImageView
-                            android:id="@+id/tileTurboIcon"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_turbo"
-                            android:tint="@color/text_muted" />
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Turbo"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/tileTurboIcon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_turbo"
+                                android:tint="@color/text_muted" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:maxLines="1"
+                                android:text="Turbo"
+                                android:textColor="@color/text_muted"
+                                android:textSize="14sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileTurboValue"
+                            android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="Desligado"
                             android:textColor="@color/text_primary"
-                            android:textSize="13sp"
+                            android:includeFontPadding="false"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/tileSwing"
-                        android:layout_width="0dp"
-                        android:layout_height="64dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_tile"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:orientation="vertical"
-                        android:padding="8dp">
-
-                        <ImageView
-                            android:id="@+id/tileSwingIcon"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_swing"
-                            android:tint="@color/text_muted" />
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Oscilar"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:id="@+id/tileSwingValue"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Desligado"
-                            android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
 
                 </LinearLayout>
             </LinearLayout>

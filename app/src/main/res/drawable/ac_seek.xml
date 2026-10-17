@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Régua de temperatura: trilho escuro e parte preenchida em degradê azul -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF1A2A47" />
+            <corners android:radius="18dp" />
+            <size android:height="36dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <gradient android:startColor="#FF2F6FE0" android:endColor="#FF4FA3FF" android:angle="0" />
+                <corners android:radius="18dp" />
+                <size android:height="36dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

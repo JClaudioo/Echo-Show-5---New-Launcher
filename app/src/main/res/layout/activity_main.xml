@@ -23,53 +23,104 @@
             android:layout_weight="63"
             android:orientation="vertical">
 
-            <!-- Barra do assistente + botão de apps -->
+            <!-- Barra de cima: ar, luz, microfone e apps -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <!-- Atalho do ar: toque abre o painel, botão redondo liga/desliga -->
                 <LinearLayout
-                    android:id="@+id/btnAssistant"
+                    android:id="@+id/acChip"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pill"
+                    android:layout_weight="1.35"
+                    android:background="@drawable/bg_ac_chip_off"
                     android:clickable="true"
-                    android:contentDescription="@string/assistant"
+                    android:contentDescription="Ar-condicionado"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="18dp"
+                    android:paddingStart="16dp"
                     android:paddingEnd="6dp">
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:id="@+id/acChipIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_sparkle"
-                        android:tint="@color/accent" />
+                        android:src="@drawable/ic_snow"
+                        android:tint="@color/text_muted" />
 
                     <TextView
+                        android:id="@+id/acChipText"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
+                        android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="@string/ask_anything"
-                        android:textColor="@color/text_muted"
-                        android:textSize="16sp" />
+                        android:text="Ar"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
 
-                    <ImageView
+                    <ImageButton
+                        android:id="@+id/acChipPower"
                         android:layout_width="36dp"
                         android:layout_height="36dp"
-                        android:background="@drawable/bg_circle_chip"
-                        android:importantForAccessibility="no"
+                        android:background="@drawable/bg_power_off"
+                        android:contentDescription="Liga ou desliga o ar"
                         android:padding="9dp"
-                        android:src="@drawable/ic_mic"
-                        android:tint="#FFDCEBFA" />
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_power"
+                        android:tint="@color/text_muted" />
                 </LinearLayout>
+
+                <!-- Atalho da luz (entra na 3.2) -->
+                <LinearLayout
+                    android:id="@+id/lightChip"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_dashed"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_bulb"
+                        android:tint="@color/text_muted" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:maxLines="1"
+                        android:text="Luz · em breve"
+                        android:textColor="@color/text_muted"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <!-- Microfone (assistente de voz na 3.1) -->
+                <ImageButton
+                    android:id="@+id/btnMic"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_pill"
+                    android:contentDescription="@string/assistant"
+                    android:padding="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_mic"
+                    android:tint="@color/accent" />
 
                 <ImageButton
                     android:id="@+id/btnApps"
@@ -786,4 +837,7 @@
                 android:tint="@color/night_red" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- ============================== PAINEL DO AR ============================== -->
+    <include layout="@layout/ac_panel" />
 </FrameLayout>

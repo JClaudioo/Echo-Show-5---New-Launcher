@@ -31,4 +31,11 @@
     <color name="night_border">#FF5E1711</color>
     <color name="night_btn">#FF8A1C14</color>
     <color name="night_icon">#FFFF8A80</color>
+    <!-- Casa: ar-condicionado (ciano, separado do azul do alarme) -->
+    <color name="ac">#FF7FE0F0</color>
+    <color name="ac_line">#FF3FB6CC</color>
+    <color name="ac_tile">#FF16243F</color>
+    <color name="ac_tile_on">#FF173A4A</color>
+    <color name="ac_panel">#FF0F1B31</color>
+    <color name="scrim">#E6050A13</color>
 </resources>

@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     // Raízes
     private lateinit var dayRoot: ViewGroup
     private lateinit var nightRoot: View
+    private lateinit var acUi: AcUi
 
     // Relógio grande / pequeno
     private lateinit var clockBig: View
@@ -153,9 +154,10 @@ class MainActivity : Activity() {
         lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
         music = MusicWatcher(this) { onMusicChanged() }
 
-        findViewById<View>(R.id.btnAssistant).setOnClickListener {
-            Toast.makeText(this, "O assistente chega na próxima versão", Toast.LENGTH_SHORT).show()
+        findViewById<View>(R.id.btnMic).setOnClickListener {
+            Toast.makeText(this, "O assistente de voz chega na versão 3.1", Toast.LENGTH_SHORT).show()
         }
+        acUi = AcUi(this)
         findViewById<View>(R.id.btnApps).setOnClickListener {
             startActivity(Intent(this, AppsActivity::class.java))
         }
@@ -214,6 +216,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(timerTick)
         handler.post(timerTick)
         lightSensor?.let { sensorManager.registerListener(lightListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
+        acUi.refresh()
     }
 
     override fun onPause() {
@@ -225,6 +228,7 @@ class MainActivity : Activity() {
         sensorManager.unregisterListener(lightListener)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(timerTick)
+        if (acUi.isOpen) acUi.close()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -235,6 +239,7 @@ class MainActivity : Activity() {
     /** Sendo a tela inicial, o "voltar" não faz nada. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (acUi.isOpen) acUi.close()
     }
 
     // ------------------------------------------------------------------ views
@@ -321,6 +326,9 @@ class MainActivity : Activity() {
         // Recalcula "chuva em X min" com a previsão já baixada; baixa de novo a cada 30 min
         loadCachedWeather()
         if (System.currentTimeMillis() - lastWeatherFetch > WEATHER_INTERVAL_MS) fetchWeather()
+
+        // Estado do ar a cada minuto (só com a tela do dia)
+        if (!isNightHours()) acUi.refresh()
     }
 
     /**
@@ -367,6 +375,7 @@ class MainActivity : Activity() {
         }
         lastLayout = layout
 
+        if (night && acUi.isOpen) acUi.close()
         nightRoot.visibility = if (night) View.VISIBLE else View.GONE
         dayRoot.visibility = if (night) View.GONE else View.VISIBLE
         nightPlayer.visibility = if (night && playing) View.VISIBLE else View.GONE

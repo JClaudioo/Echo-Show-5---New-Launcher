@@ -3,6 +3,22 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.0
+
+- Barra de cima nova: atalho do ar (toque abre o painel, botão redondo liga/desliga), atalho da luz (em breve), microfone (assistente na 3.1) e apps
+- Painel do ar Elgin: temperatura (16–30°), modo, ventilação, dormir, turbo e oscilar, direto pela rede de casa (Tuya local, protocolo 3.3), sem nuvem
+- A chave do ar fica só no Echo, fora do GitHub
+
+Configurar o ar (uma vez, com o launcher já aberto no Echo):
+
+```
+adb push ~/tuya/devices.json /sdcard/Android/data/com.joao.echolauncher/files/devices.json
+adb shell am force-stop com.joao.echolauncher
+adb shell am start -n com.joao.echolauncher/.MainActivity
+```
+
+O `devices.json` é o arquivo gerado pelo `python3 -m tinytuya wizard`. Se o ar for removido e cadastrado de novo no Smart Life, a chave muda: rode o wizard de novo e repita o push. Reserve o IP do ar no roteador para ele não mudar.
+
 ## Versão 2.7
 
 - Player grande (música tocando) sem o rótulo "Tocando agora": título, barra de tempo e botões cabem inteiros no card
@@ -69,7 +85,7 @@ adb install -r app-release.apk
 adb shell cmd package set-home-activity com.joao.echolauncher/.MainActivity
 ```
 
-### Permissões (só na primeira vez)
+### Permissões (na primeira vez e sempre que desinstalar o app)
 
 Widget de música (acesso ao que está tocando):
 

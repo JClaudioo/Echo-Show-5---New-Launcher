@@ -11,8 +11,8 @@ android {
         applicationId = "com.joao.echolauncher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "3.1"
+        versionCode = 19
+        versionName = "3.1.1"
         // O Echo é 32 bits: só a biblioteca nativa armeabi-v7a do Vosk entra no APK
         ndk { abiFilters += "armeabi-v7a" }
     }

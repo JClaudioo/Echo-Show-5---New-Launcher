@@ -3,6 +3,11 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.1
+
+- Reconhece o modelo de voz no formato antigo (vosk-model-small-pt-0.3, com final.mdl na raiz)
+- Atalho da luz só com "Luz" (não corta mais)
+
 ## Versão 3.1 — assistente de voz
 
 - Diga **"ei eco"** (das 08h às 00h, com a tela inicial aberta) ou toque no microfone (qualquer hora)

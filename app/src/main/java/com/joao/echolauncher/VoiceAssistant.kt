@@ -115,7 +115,10 @@ class VoiceAssistant(
     private fun modelDir(): File? {
         val base = activity.getExternalFilesDir(null) ?: return null
         val dirs = base.listFiles { f -> f.isDirectory && f.name.startsWith("vosk-model") } ?: return null
-        return dirs.firstOrNull { File(it, "am").exists() || File(it, "conf").exists() }
+        // Modelos novos têm am/ e conf/; os antigos (como o small-pt-0.3) têm final.mdl na raiz
+        return dirs.firstOrNull {
+            File(it, "am").exists() || File(it, "conf").exists() || File(it, "final.mdl").exists()
+        }
     }
 
     private fun hasMic() = activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

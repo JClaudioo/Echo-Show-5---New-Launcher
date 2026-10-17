@@ -104,7 +104,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:maxLines="1"
-                        android:text="Luz · em breve"
+                        android:text="Luz"
                         android:textColor="@color/text_muted"
                         android:textSize="15sp" />
                 </LinearLayout>

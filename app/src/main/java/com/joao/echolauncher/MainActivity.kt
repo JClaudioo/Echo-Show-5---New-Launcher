@@ -51,6 +51,10 @@ class MainActivity : Activity() {
     private lateinit var alarmChip: View
     private lateinit var alarmChipIcon: ImageView
     private lateinit var timerChipText: TextView
+    private lateinit var timerChip: View
+    private lateinit var timerChipIcon: View
+    private lateinit var timerChipRing: TimerRingView
+    private lateinit var timerUi: TimerUi
     private lateinit var clockSmall: View
     private lateinit var clockSmallAlarm: TextView
 
@@ -138,8 +142,24 @@ class MainActivity : Activity() {
     private val timerTick = object : Runnable {
         override fun run() {
             val left = TimerStore.remaining(this@MainActivity)
-            timerChipText.text = if (left > 0) formatTime(left + 999) else "Timer"
-            if (resumed && left > 0) handler.postDelayed(this, 1000)
+            val paused = TimerStore.isPaused(this@MainActivity)
+            val active = left > 0
+            timerChipText.text = when {
+                !active -> "Timer"
+                paused -> "⏸ " + formatTime(left + 999)
+                else -> formatTime(left + 999)
+            }
+            // Com timer: anelzinho de progresso no lugar do ícone e borda azul
+            timerChipIcon.visibility = if (active) View.GONE else View.VISIBLE
+            timerChipRing.visibility = if (active) View.VISIBLE else View.GONE
+            if (active) {
+                val total = TimerStore.total(this@MainActivity).coerceAtLeast(left)
+                timerChipRing.strokeDp = 3.5f
+                timerChipRing.color = if (paused) 0xFFFFB45E.toInt() else getColor(R.color.today)
+                timerChipRing.fraction = left.toFloat() / total
+            }
+            timerChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
+            if (resumed && active && !paused) handler.postDelayed(this, 1000)
         }
     }
 
@@ -160,6 +180,10 @@ class MainActivity : Activity() {
         }
         acUi = AcUi(this)
         musicUi = MusicUi(this, music) { openMusicApp() }
+        timerUi = TimerUi(this) {
+            handler.removeCallbacks(timerTick)
+            handler.post(timerTick)
+        }
         findViewById<View>(R.id.btnApps).setOnClickListener {
             startActivity(Intent(this, AppsActivity::class.java))
         }
@@ -176,7 +200,7 @@ class MainActivity : Activity() {
             true
         }
         clockSmall.setOnClickListener { openAlarms() }
-        findViewById<View>(R.id.timerChip).setOnClickListener { showTimerOptions() }
+        findViewById<View>(R.id.timerChip).setOnClickListener { timerUi.open() }
 
         // Controles de música (grande, pequeno e noturno)
         listOf(R.id.musicBigPlay, R.id.musicSmallPlay, R.id.nightPlay).forEach { id ->
@@ -232,6 +256,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(timerTick)
         if (acUi.isOpen) acUi.close()
         if (musicUi.isOpen) musicUi.close()
+        if (timerUi.isOpen) timerUi.close()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -244,6 +269,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (acUi.isOpen) acUi.close()
         if (musicUi.isOpen) musicUi.close()
+        if (timerUi.isOpen) timerUi.close()
     }
 
     // ------------------------------------------------------------------ views
@@ -257,6 +283,9 @@ class MainActivity : Activity() {
         alarmChip = findViewById(R.id.alarmChip)
         alarmChipIcon = findViewById(R.id.alarmChipIcon)
         timerChipText = findViewById(R.id.timerChipText)
+        timerChip = findViewById(R.id.timerChip)
+        timerChipIcon = findViewById(R.id.timerChipIcon)
+        timerChipRing = findViewById(R.id.timerChipRing)
         clockSmall = findViewById(R.id.clockSmall)
         clockSmallAlarm = findViewById(R.id.clockSmallAlarm)
 
@@ -381,6 +410,7 @@ class MainActivity : Activity() {
 
         if (night && acUi.isOpen) acUi.close()
         if (night && musicUi.isOpen) musicUi.close()
+        if (night && timerUi.isOpen) timerUi.close()
         nightRoot.visibility = if (night) View.VISIBLE else View.GONE
         dayRoot.visibility = if (night) View.GONE else View.VISIBLE
         nightPlayer.visibility = if (night && playing) View.VISIBLE else View.GONE

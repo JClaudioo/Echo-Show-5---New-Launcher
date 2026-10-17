@@ -121,11 +121,46 @@ object AlarmStore {
 object TimerStore {
     private const val PREFS = "timer"
     private const val KEY = "end_at"
+    private const val KEY_TOTAL = "total_ms"
+    private const val KEY_PAUSED = "paused_left"
 
-    fun start(ctx: Context, minutes: Int) {
-        val endAt = System.currentTimeMillis() + minutes * 60_000L
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY, endAt).apply()
-        AlarmScheduler.scheduleAt(ctx, AlarmScheduler.TIMER_ID, endAt, "Timer de ${label(minutes)}")
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun start(ctx: Context, minutes: Int) = startMs(ctx, minutes * 60_000L)
+
+    fun startMs(ctx: Context, ms: Long) {
+        val endAt = System.currentTimeMillis() + ms
+        prefs(ctx).edit().putLong(KEY, endAt).putLong(KEY_TOTAL, ms).remove(KEY_PAUSED).apply()
+        AlarmScheduler.scheduleAt(ctx, AlarmScheduler.TIMER_ID, endAt, "Timer de ${label((ms / 60_000L).toInt())}")
+    }
+
+    /** Pausa: guarda o que falta e desarma o disparo. */
+    fun pause(ctx: Context) {
+        val left = remaining(ctx)
+        if (left <= 0 || isPaused(ctx)) return
+        AlarmScheduler.cancel(ctx, AlarmScheduler.TIMER_ID)
+        prefs(ctx).edit().remove(KEY).putLong(KEY_PAUSED, left).apply()
+    }
+
+    fun resume(ctx: Context) {
+        val left = prefs(ctx).getLong(KEY_PAUSED, 0L)
+        if (left <= 0) return
+        val endAt = System.currentTimeMillis() + left
+        prefs(ctx).edit().putLong(KEY, endAt).remove(KEY_PAUSED).apply()
+        AlarmScheduler.scheduleAt(ctx, AlarmScheduler.TIMER_ID, endAt, "Timer")
+    }
+
+    /** Soma tempo ao timer (rodando ou pausado). */
+    fun add(ctx: Context, ms: Long) {
+        val p = prefs(ctx)
+        val total = p.getLong(KEY_TOTAL, 0L) + ms
+        if (isPaused(ctx)) {
+            p.edit().putLong(KEY_PAUSED, p.getLong(KEY_PAUSED, 0L) + ms).putLong(KEY_TOTAL, total).apply()
+        } else if (remaining(ctx) > 0) {
+            val endAt = p.getLong(KEY, 0L) + ms
+            p.edit().putLong(KEY, endAt).putLong(KEY_TOTAL, total).apply()
+            AlarmScheduler.scheduleAt(ctx, AlarmScheduler.TIMER_ID, endAt, "Timer")
+        }
     }
 
     fun cancel(ctx: Context) {
@@ -134,12 +169,23 @@ object TimerStore {
     }
 
     fun clear(ctx: Context) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+        prefs(ctx).edit().remove(KEY).remove(KEY_TOTAL).remove(KEY_PAUSED).apply()
     }
 
-    /** Milissegundos restantes (0 se não houver timer rodando). */
+    fun isPaused(ctx: Context) = prefs(ctx).getLong(KEY_PAUSED, 0L) > 0L
+
+    /** Hora (ms) em que o timer termina, ou 0 se pausado/parado. */
+    fun endAt(ctx: Context): Long = if (isPaused(ctx)) 0L else prefs(ctx).getLong(KEY, 0L)
+
+    /** Duração total do timer (para o anel de progresso). */
+    fun total(ctx: Context): Long = prefs(ctx).getLong(KEY_TOTAL, 0L)
+
+    /** Milissegundos restantes (0 se não houver timer). Pausado: o tempo que ficou guardado. */
     fun remaining(ctx: Context): Long {
-        val endAt = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY, 0L)
+        val p = prefs(ctx)
+        val paused = p.getLong(KEY_PAUSED, 0L)
+        if (paused > 0) return paused
+        val endAt = p.getLong(KEY, 0L)
         return (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
     }
 

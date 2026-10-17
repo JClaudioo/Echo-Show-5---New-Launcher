@@ -222,11 +222,18 @@
                             android:paddingEnd="16dp">
 
                             <ImageView
+                                android:id="@+id/timerChipIcon"
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_timer"
                                 android:tint="@color/accent" />
+
+                            <com.joao.echolauncher.TimerRingView
+                                android:id="@+id/timerChipRing"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:visibility="gone" />
 
                             <TextView
                                 android:id="@+id/timerChipText"
@@ -235,7 +242,8 @@
                                 android:layout_marginStart="10dp"
                                 android:text="Timer"
                                 android:textColor="#FFE4E7EB"
-                                android:textSize="15sp" />
+                                android:textSize="15sp"
+                                android:fontFeatureSettings="tnum" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -843,4 +851,7 @@
 
     <!-- ============================== CARTÃO DE MÚSICA ============================== -->
     <include layout="@layout/music_panel" />
+
+    <!-- ============================== CARTÃO DO TIMER ============================== -->
+    <include layout="@layout/timer_panel" />
 </FrameLayout>

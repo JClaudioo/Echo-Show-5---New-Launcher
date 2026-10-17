@@ -3,6 +3,11 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.0.7 — fechamento da 3.0
+
+- Velocidades do ar confirmadas no aparelho: auto, low, mid (média), high e strength (turbo); o Turbo volta à velocidade anterior
+- Todos os testes do painel do ar aprovados no Echo
+
 ## Versão 3.0.6
 
 - Timer em cartão: anel de progresso, ajuste ±1/±5 min, atalhos (5, 10, 15, 30 min, 1 hora) e Personalizado (horas e minutos)

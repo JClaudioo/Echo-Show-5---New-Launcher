@@ -38,6 +38,34 @@ class MetrolistPlayer(
     private var job = 0 // cada pedido novo cancela o anterior
     private var seekMs = 0L // "passar do celular": continuar do ponto em que estava
 
+    /**
+     * Mantém o player do Metrolist ligado em segundo plano desde que o Echo liga (3.1.5):
+     * o launcher fica conectado ao serviço de música dele, sem abrir tela. Assim, quando um
+     * pedido chega, o player já está pronto. Se a conexão cair, tenta de novo sozinho.
+     */
+    private var keeper: MediaBrowser? = null
+
+    init {
+        main.postDelayed({ warmUp() }, 5000) // dá um tempo para o Echo terminar de ligar
+    }
+
+    fun warmUp() {
+        if (keeper?.isConnected == true) return
+        keeper?.let { runCatching { it.disconnect() } }
+        if (ctx.packageManager.getLaunchIntentForPackage(PKG) == null) return // sem Metrolist
+        val b = MediaBrowser(ctx, ComponentName(PKG, SERVICE), object : MediaBrowser.ConnectionCallback() {
+            override fun onConnected() { music.refresh() }
+            override fun onConnectionSuspended() { main.postDelayed({ warmUp() }, 30_000) }
+            override fun onConnectionFailed() { main.postDelayed({ warmUp() }, 60_000) }
+        }, null)
+        keeper = b
+        runCatching { b.connect() }.onFailure { main.postDelayed({ warmUp() }, 60_000) }
+    }
+
+    /** Controle do player pela conexão que fica sempre ligada (null se ela não estiver de pé). */
+    private fun keptController(): MediaController? =
+        keeper?.takeIf { it.isConnected }?.let { runCatching { MediaController(ctx, it.sessionToken) }.getOrNull() }
+
     /** Situação do último pedido, mostrada no /status para o celular acompanhar. */
     var request: JSONObject = JSONObject().put("state", "idle")
         private set
@@ -153,7 +181,7 @@ class MetrolistPlayer(
         val query = clean(listOf(title, artist).filter { it.isNotBlank() }.joinToString(" "))
             .ifBlank { id }
         runCatching { c.transportControls.playFromMediaId("search/$query/$id", null) }
-        waitFor(my, c, 12_000, { mediaId(c) == id }) { ok ->
+        waitFor(my, c, 15_000, { mediaId(c) == id }) { ok ->
             when {
                 ok -> started(my, c, id, title, artist, exact = true, openedApp = openedApp)
                 n == 1 -> attempt(my, c, id, title, artist, 2, openedApp)
@@ -174,7 +202,9 @@ class MetrolistPlayer(
         }
         val before = mediaId(c)
         runCatching { c.transportControls.playFromMediaId("search/$query/", null) }
-        waitFor(my, c, 12_000, { mediaId(c).let { it != null && it != before } && playing(c) }) { ok ->
+        waitFor(my, c, 15_000, {
+            mediaId(c).let { it != null && it != before } && playing(c) && similar(nowTitle(c), title)
+        }) { ok ->
             if (ok) started(my, c, mediaId(c) ?: id, title, artist, exact = false, openedApp = openedApp)
             else {
                 setRequest(my, "falhou", id, title, artist)
@@ -191,10 +221,7 @@ class MetrolistPlayer(
         // Veio do celular: continua do mesmo ponto (se a versão for outra e mais curta, fica no começo)
         val seek = seekMs
         seekMs = 0L
-        val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-        if (seek > 3000 && (dur <= 0 || seek < dur - 5000)) {
-            runCatching { c.transportControls.seekTo(seek) }
-        }
+        if (seek > 3000) seekWhenReady(my, c, seek, 0)
         val via = request.optString("via")
         setRequest(my, if (exact) "tocando" else "outra_versao", id, nowTitle(c) ?: title, nowArtist(c) ?: artist)
         if (via.isNotEmpty()) request.put("via", via)
@@ -206,6 +233,43 @@ class MetrolistPlayer(
         music.refresh()
     }
 
+    /**
+     * Pula para [target] só quando a música já está tocando de verdade (logo que ela carrega o
+     * player ignora o pulo e volta ao começo). Confere depois e tenta de novo, até 5 vezes.
+     */
+    private fun seekWhenReady(my: Int, c: MediaController, target: Long, tries: Int) {
+        if (my != job || tries > 12) return
+        val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        if (dur > 0 && target >= dur - 5000) return // versão mais curta: fica do começo
+        val ps = c.playbackState
+        if (ps?.state != PlaybackState.STATE_PLAYING || dur <= 0) {
+            main.postDelayed({ seekWhenReady(my, c, target, tries + 1) }, 700)
+            return
+        }
+        runCatching { c.transportControls.seekTo(target) }
+        main.postDelayed({
+            if (my != job) return@postDelayed
+            val pos = c.playbackState?.position ?: 0L
+            if (kotlin.math.abs(pos - target) > 6000 && tries < 12) seekWhenReady(my, c, target, tries + 3)
+        }, 1800)
+    }
+
+    /** Player recém-ligado: espera ele ficar pronto antes do primeiro pedido (senão ele ignora ou toca a fila antiga). */
+    private fun whenReady(my: Int, c: MediaController, fresh: Boolean, then: () -> Unit) {
+        val start = System.currentTimeMillis()
+        val check = object : Runnable {
+            override fun run() {
+                if (my != job) return
+                val st = c.playbackState?.state
+                val ready = st != null && st != PlaybackState.STATE_NONE
+                val waited = System.currentTimeMillis() - start
+                if ((ready && (!fresh || waited >= 2500)) || waited > 8000) then()
+                else main.postDelayed(this, 500)
+            }
+        }
+        check.run()
+    }
+
     // ---------- achar o player do Metrolist ----------
 
     /**
@@ -214,7 +278,8 @@ class MetrolistPlayer(
      *  3. se nem assim, abre o app e espera a sessão aparecer (depois volta para a tela inicial).
      */
     private fun withController(my: Int, use: (MediaController, Boolean) -> Unit) {
-        music.sessionFor(PKG)?.let { use(it, false); return }
+        (music.sessionFor(PKG) ?: keptController())?.let { c -> whenReady(my, c, fresh = false) { use(c, false) }; return }
+        warmUp() // a conexão fixa tinha caído: liga de novo para os próximos pedidos
 
         browser?.let { runCatching { it.disconnect() } }
         var done = false
@@ -229,7 +294,8 @@ class MetrolistPlayer(
                 done = true
                 main.removeCallbacks(timeout)
                 val token = browser?.sessionToken ?: return openAppAndWait(my, use)
-                use(MediaController(ctx, token), false)
+                val c = MediaController(ctx, token)
+                whenReady(my, c, fresh = true) { use(c, false) }
             }
             override fun onConnectionFailed() {
                 if (done || my != job) return
@@ -256,7 +322,7 @@ class MetrolistPlayer(
                 if (my != job) return
                 val c = music.sessionFor(PKG)
                 when {
-                    c != null -> main.postDelayed({ if (my == job) use(c, true) }, 1500)
+                    c != null -> whenReady(my, c, fresh = true) { use(c, true) }
                     System.currentTimeMillis() - started < 15_000 -> main.postDelayed(this, 1000)
                     else -> {
                         request.put("state", "falhou")
@@ -301,6 +367,18 @@ class MetrolistPlayer(
             .put("title", title)
             .put("artist", artist)
             .put("n", my)
+    }
+
+    /** O título tocando parece o pedido? (ignora acentos, maiúsculas e o que vem entre parênteses) */
+    private fun similar(now: String?, wanted: String): Boolean {
+        fun norm(x: String) = java.text.Normalizer.normalize(x, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase()
+            .replace(Regex("[(\\[].*?[)\\]]"), " ")
+            .replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
+        val a = norm(now ?: return false)
+        val b = norm(wanted)
+        if (a.isEmpty() || b.isEmpty()) return false
+        return a.contains(b) || b.contains(a)
     }
 
     /** Tira "/" (separador do pedido) e excesso de espaços. */

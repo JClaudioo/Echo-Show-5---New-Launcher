@@ -10,16 +10,17 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Liga a tela ao ar-condicionado: atalho da barra de cima e painel do ar.
+ * Painel do ar. Desde a 3.1 o atalho fica no cartão Casa ([CasaUi]), que é avisado por [onChange].
  */
 class AcUi(private val activity: Activity) {
 
     val ac = AirConditioner(activity) { render() }
 
-    private val chip: View = activity.findViewById(R.id.acChip)
-    private val chipIcon: ImageView = activity.findViewById(R.id.acChipIcon)
-    private val chipText: TextView = activity.findViewById(R.id.acChipText)
-    private val chipPower: ImageButton = activity.findViewById(R.id.acChipPower)
+    /** Chamado a cada mudança de estado do ar (o cartão Casa e o atalho se atualizam). */
+    var onChange: (() -> Unit)? = null
+
+    /** Se definido, o "X" do painel volta para quem abriu (o cartão Casa). */
+    var onBack: (() -> Unit)? = null
 
     private val panel: View = activity.findViewById(R.id.acPanel)
     private val title: TextView = activity.findViewById(R.id.acTitle)
@@ -42,14 +43,8 @@ class AcUi(private val activity: Activity) {
     val isOpen: Boolean get() = panel.visibility == View.VISIBLE
 
     init {
-        chip.setOnClickListener { open() }
-        chipPower.setOnClickListener { togglePower() }
-        activity.findViewById<View>(R.id.lightChip).setOnClickListener {
-            Toast.makeText(activity, "A luz entra quando a lâmpada chegar", Toast.LENGTH_SHORT).show()
-        }
-
-        panel.setOnClickListener { close() } // toque fora do cartão fecha
-        activity.findViewById<View>(R.id.acClose).setOnClickListener { close() }
+        panel.setOnClickListener { close(); onBack = null } // toque fora do cartão: volta à tela inicial
+        activity.findViewById<View>(R.id.acClose).setOnClickListener { back() }
         power.setOnClickListener { togglePower() }
         activity.findViewById<View>(R.id.acMinus).setOnClickListener { ac.setTarget(ac.state.target - 1) }
         activity.findViewById<View>(R.id.acPlus).setOnClickListener { ac.setTarget(ac.state.target + 1) }
@@ -98,7 +93,15 @@ class AcUi(private val activity: Activity) {
         acView.setRunning(false)
     }
 
-    private fun togglePower() {
+    /** Fecha pelo "X" ou pelo voltar: retorna ao cartão Casa se veio de lá. */
+    fun back() {
+        close()
+        val b = onBack
+        onBack = null
+        b?.invoke()
+    }
+
+    fun togglePower() {
         if (!ac.configured) {
             open()
             return
@@ -109,19 +112,6 @@ class AcUi(private val activity: Activity) {
     private fun render() {
         val s = ac.state
         val link = ac.link
-
-        // Atalho da barra de cima
-        chipText.text = when {
-            link == AirConditioner.Link.NOT_CONFIGURED -> "Ar · configurar"
-            link == AirConditioner.Link.OFFLINE && ac.lastUpdate == 0L -> "Ar · sem conexão"
-            link == AirConditioner.Link.UNKNOWN -> "Ar"
-            s.on -> "Ar ${s.target}° · ${s.modeLabel()}"
-            else -> "Ar desligado"
-        }
-        chip.setBackgroundResource(if (s.on) R.drawable.bg_ac_chip else R.drawable.bg_ac_chip_off)
-        chipIcon.imageTintList = ColorStateList.valueOf(if (s.on) cyan else muted)
-        chipPower.setBackgroundResource(if (s.on) R.drawable.bg_power_on else R.drawable.bg_power_off)
-        chipPower.imageTintList = ColorStateList.valueOf(if (s.on) dark else muted)
 
         // Painel
         title.text = if (s.room != null) "Quarto  ${s.room} °C" else "Quarto"
@@ -154,6 +144,7 @@ class AcUi(private val activity: Activity) {
             AirConditioner.Link.UNKNOWN -> "Conectando…"
         }
         status.setTextColor(if (link == AirConditioner.Link.OK) cyan else muted)
+        onChange?.invoke()
     }
 
     private fun tile(id: Int, value: String, active: Boolean) {

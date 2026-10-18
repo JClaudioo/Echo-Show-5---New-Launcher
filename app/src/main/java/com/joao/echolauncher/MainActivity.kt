@@ -17,6 +17,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.transition.TransitionManager
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -44,6 +45,13 @@ class MainActivity : Activity() {
     private lateinit var nightRoot: View
     private lateinit var acUi: AcUi
     private lateinit var musicUi: MusicUi
+    private lateinit var casaUi: CasaUi
+    private lateinit var peekPill: TextView
+    private lateinit var swipeHint: View
+    private lateinit var smallAlarmBtn: View
+    private lateinit var smallTimerBtn: View
+    private lateinit var smallTimerIcon: View
+    private lateinit var smallTimerRing: TimerRingView
 
     // Relógio grande / pequeno
     private lateinit var clockBig: View
@@ -102,6 +110,8 @@ class MainActivity : Activity() {
     private var calendarDay = -1
     private var lastWeatherFetch = 0L
     private var peekUntil = 0L
+    /** Tela apagada pelo botão da lua: fica no modo noturno até um toque. */
+    private var manualNight = false
     private var lastLayout = ""
     private var homeAlarm: Alarm? = null
     private var resumed = false
@@ -136,7 +146,23 @@ class MainActivity : Activity() {
         }
     }
 
-    private val endPeek = Runnable { applyMode() }
+    /** Durante a "espiada" noturna: conta os segundos até voltar ao modo noturno. */
+    private val peekTick = object : Runnable {
+        override fun run() {
+            val left = peekUntil - System.currentTimeMillis()
+            if (left <= 0) {
+                applyMode()
+                return
+            }
+            peekPill.text = "Volta ao modo noturno em ${(left + 999) / 1000} s"
+            handler.postDelayed(this, 500)
+        }
+    }
+
+    // Gesto de deslizar para cima (abre os apps)
+    private var swipeStartX = 0f
+    private var swipeStartY = -1f
+    private var swiping = false
 
     /** Contagem regressiva do timer, atualizada a cada segundo. */
     private val timerTick = object : Runnable {
@@ -159,6 +185,16 @@ class MainActivity : Activity() {
                 timerChipRing.fraction = left.toFloat() / total
             }
             timerChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
+            // Botão redondo do relógio pequeno (música tocando): mesmo anel
+            smallTimerIcon.visibility = if (active) View.GONE else View.VISIBLE
+            smallTimerRing.visibility = if (active) View.VISIBLE else View.GONE
+            if (active) {
+                val total = TimerStore.total(this@MainActivity).coerceAtLeast(left)
+                smallTimerRing.strokeDp = 3.5f
+                smallTimerRing.color = if (paused) 0xFFFFB45E.toInt() else getColor(R.color.today)
+                smallTimerRing.fraction = left.toFloat() / total
+            }
+            smallTimerBtn.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
             if (resumed && active && !paused) handler.postDelayed(this, 1000)
         }
     }
@@ -182,9 +218,11 @@ class MainActivity : Activity() {
             handler.post(timerTick)
         }
 
-        findViewById<View>(R.id.btnApps).setOnClickListener {
-            startActivity(Intent(this, AppsActivity::class.java))
-        }
+        casaUi = CasaUi(this, acUi, musicUi, music, { openMusicApp() }, { screenOff() })
+        acUi.onChange = { casaUi.render() }
+
+        // Botão da lua: apaga a tela (modo noturno) na hora
+        findViewById<View>(R.id.btnScreen).setOnClickListener { screenOff() }
         alarmChip.setOnClickListener { openAlarms() }
         // Toque longo: liga/desliga o alarme mostrado
         alarmChip.setOnLongClickListener {
@@ -198,6 +236,8 @@ class MainActivity : Activity() {
             true
         }
         clockSmall.setOnClickListener { openAlarms() }
+        smallAlarmBtn.setOnClickListener { openAlarms() }
+        smallTimerBtn.setOnClickListener { timerUi.open() }
         findViewById<View>(R.id.timerChip).setOnClickListener { timerUi.open() }
 
         // Controles de música (grande, pequeno e noturno)
@@ -213,13 +253,8 @@ class MainActivity : Activity() {
         musicSmall.setOnClickListener { onMusicCardPressed() }
         musicBig.setOnClickListener { if (music.controller != null) musicUi.open() else openMusicApp() }
 
-        // Toque na tela à noite: mostra a tela do dia por 10 segundos
-        nightRoot.setOnClickListener {
-            peekUntil = System.currentTimeMillis() + PEEK_MS
-            applyMode()
-            handler.removeCallbacks(endPeek)
-            handler.postDelayed(endPeek, PEEK_MS + 100)
-        }
+        // Toque na tela apagada: acorda (de madrugada, só por 20 s sem toques)
+        nightRoot.setOnClickListener { wake() }
 
         loadCachedWeather()
     }
@@ -255,6 +290,9 @@ class MainActivity : Activity() {
         if (acUi.isOpen) acUi.close()
         if (musicUi.isOpen) musicUi.close()
         if (timerUi.isOpen) timerUi.close()
+        if (casaUi.isOpen) casaUi.close()
+        acUi.onBack = null
+        musicUi.onBack = null
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -265,9 +303,79 @@ class MainActivity : Activity() {
     /** Sendo a tela inicial, o "voltar" não faz nada. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (acUi.isOpen) acUi.close()
-        if (musicUi.isOpen) musicUi.close()
-        if (timerUi.isOpen) timerUi.close()
+        when {
+            acUi.isOpen -> acUi.back()
+            musicUi.isOpen -> musicUi.back()
+            timerUi.isOpen -> timerUi.close()
+            casaUi.isOpen -> casaUi.close()
+        }
+    }
+
+    /**
+     * Antes de entregar o toque à tela:
+     * - durante a espiada noturna, qualquer toque renova os 20 segundos;
+     * - deslizar de baixo para cima (começando na metade de baixo) abre os apps.
+     */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (isPeeking()) peekUntil = System.currentTimeMillis() + PEEK_MS
+
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swiping = false
+                val canSwipe = dayRoot.visibility == View.VISIBLE && !anyPanelOpen()
+                swipeStartY = if (canSwipe && ev.y > window.decorView.height * 0.5f) ev.y else -1f
+                swipeStartX = ev.x
+            }
+            MotionEvent.ACTION_MOVE -> if (swipeStartY >= 0f && !swiping) {
+                val dy = swipeStartY - ev.y
+                val dx = abs(ev.x - swipeStartX)
+                if (dy > SWIPE_DP * dp() && dy > dx * 1.5f) {
+                    swiping = true
+                    // Cancela o toque nos botões embaixo do dedo e abre os apps
+                    val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                    super.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                    openApps()
+                    return true
+                }
+            }
+        }
+        if (swiping) {
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) swiping = false
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun anyPanelOpen() = acUi.isOpen || musicUi.isOpen || timerUi.isOpen || casaUi.isOpen
+
+    private fun openApps() {
+        startActivity(Intent(this, AppsActivity::class.java))
+        @Suppress("DEPRECATION")
+        overridePendingTransition(R.anim.slide_up_in, R.anim.hold)
+    }
+
+    // ------------------------------------------------------------------ tela apagada / acordada
+
+    private fun isPeeking() = isNightHours() && !manualNight && System.currentTimeMillis() < peekUntil
+
+    /** Botão da lua (ou cena Dormir): modo noturno até um toque na tela. */
+    private fun screenOff() {
+        manualNight = true
+        peekUntil = 0L
+        handler.removeCallbacks(peekTick)
+        applyMode()
+    }
+
+    /** Toque na tela apagada. De madrugada mostra o dia por 20 s; fora disso volta ao normal. */
+    private fun wake() {
+        manualNight = false
+        if (isNightHours()) {
+            peekUntil = System.currentTimeMillis() + PEEK_MS
+            handler.removeCallbacks(peekTick)
+            handler.post(peekTick)
+        }
+        applyMode()
     }
 
     // ------------------------------------------------------------------ views
@@ -335,6 +443,17 @@ class MainActivity : Activity() {
         nightTitle = findViewById(R.id.nightTitle)
         nightArtist = findViewById(R.id.nightArtist)
         nightPlay = findViewById(R.id.nightPlay)
+
+        peekPill = findViewById(R.id.peekPill)
+        swipeHint = findViewById(R.id.swipeHint)
+        smallAlarmBtn = findViewById(R.id.smallAlarmBtn)
+        smallTimerBtn = findViewById(R.id.smallTimerBtn)
+        smallTimerIcon = findViewById(R.id.smallTimerIcon)
+        smallTimerRing = findViewById(R.id.smallTimerRing)
+        // Ícone da lua no aviso, no tamanho do texto
+        val moon = peekPill.compoundDrawablesRelative[0]
+        moon?.setBounds(0, 0, (16 * dp()).toInt(), (16 * dp()).toInt())
+        peekPill.setCompoundDrawablesRelative(moon, null, null, null)
     }
 
     // ------------------------------------------------------------------ a cada minuto
@@ -396,8 +515,8 @@ class MainActivity : Activity() {
     /** Decide o que aparece na tela: dia ou noite, relógio ou música no espaço grande. */
     private fun applyMode() {
         val nightHours = isNightHours()
-        val peeking = System.currentTimeMillis() < peekUntil
-        val night = nightHours && !peeking
+        val peeking = nightHours && System.currentTimeMillis() < peekUntil
+        val night = manualNight || (nightHours && !peeking)
         val playing = music.isPlaying
 
         val layout = "$night/$playing"
@@ -409,6 +528,10 @@ class MainActivity : Activity() {
         if (night && acUi.isOpen) acUi.close()
         if (night && musicUi.isOpen) musicUi.close()
         if (night && timerUi.isOpen) timerUi.close()
+        if (night && casaUi.isOpen) casaUi.close()
+        swipeHint.visibility = if (night) View.GONE else View.VISIBLE
+        peekPill.visibility = if (!night && peeking) View.VISIBLE else View.GONE
+        if (!peeking) handler.removeCallbacks(peekTick)
         nightRoot.visibility = if (night) View.VISIBLE else View.GONE
         dayRoot.visibility = if (night) View.GONE else View.VISIBLE
         nightPlayer.visibility = if (night && playing) View.VISIBLE else View.GONE
@@ -512,6 +635,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(progressTick)
         if (playing && resumed) handler.post(progressTick) else updateProgress()
         musicUi.render()
+        casaUi.render()
     }
 
     private fun updateProgress() {
@@ -777,7 +901,10 @@ class MainActivity : Activity() {
     companion object {
         /** O modo noturno vale das 00h até esta hora. */
         private const val NIGHT_END_HOUR = 8
-        private const val PEEK_MS = 10_000L
+        /** De madrugada, a tela acordada volta ao modo noturno depois disto sem toques. */
+        private const val PEEK_MS = 20_000L
+        /** Distância do deslize para cima que abre os apps. */
+        private const val SWIPE_DP = 60
         private const val WEATHER_INTERVAL_MS = 30 * 60_000L
         private const val NIGHT_SYSTEM_BRIGHTNESS = 10
         /** Brilho mínimo do automático (quarto escuro, fora do modo noturno). */

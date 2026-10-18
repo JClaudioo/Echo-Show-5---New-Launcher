@@ -3,6 +3,17 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.0 — Modo Casa
+
+- Atalho **Casa** na barra de cima no lugar dos atalhos do ar e da luz, com o resumo de cada um (ar, luz, música)
+- Cartão Casa: ar (liga/desliga, mais e menos), luz (em breve) e música (controles; "Celular" chega com o app do S24)
+- Tocar num bloco abre o cartão completo (painel do ar ou cartão de música); o "X" volta para o cartão Casa
+- Cenas: **Dormir** (ar no modo dormir, pausa a música e apaga a tela) e **Desligar tudo** (desliga o ar e pausa a música)
+- Botão da lua no lugar do botão de apps: apaga a tela (modo noturno) até você tocar nela
+- De madrugada (00h–08h), um toque mostra o dia por **20 s sem toques** (antes 10 s), com o aviso da contagem
+- Apps: **deslize de baixo para cima** (tracinho no rodapé como dica)
+- Com música tocando, o relógio pequeno ganhou botões redondos de alarme e timer (com o anel de progresso)
+
 ## Versão 3.0.8
 
 - Assistente de voz removido (o Echo não aguentou o reconhecimento de voz no próprio aparelho); volta no futuro, com um servidor em casa

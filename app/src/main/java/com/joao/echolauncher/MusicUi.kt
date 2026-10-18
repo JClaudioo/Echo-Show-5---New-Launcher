@@ -34,6 +34,9 @@ class MusicUi(
     private val handler = Handler(Looper.getMainLooper())
     private var dragging = false
 
+    /** Se definido, o "X" do cartão volta para quem abriu (o cartão Casa). */
+    var onBack: (() -> Unit)? = null
+
     private val tick = object : Runnable {
         override fun run() {
             updateProgress()
@@ -44,10 +47,11 @@ class MusicUi(
     val isOpen: Boolean get() = panel.visibility == View.VISIBLE
 
     init {
-        panel.setOnClickListener { close() } // toque fora do cartão
-        activity.findViewById<View>(R.id.mpClose).setOnClickListener { close() }
+        panel.setOnClickListener { close(); onBack = null } // toque fora do cartão: tela inicial
+        activity.findViewById<View>(R.id.mpClose).setOnClickListener { back() }
         activity.findViewById<View>(R.id.mpOpenApp).setOnClickListener {
             close()
+            onBack = null
             openApp()
         }
         play.setOnClickListener { music.playPause() }
@@ -90,11 +94,20 @@ class MusicUi(
         handler.removeCallbacks(tick)
     }
 
+    /** Fecha pelo "X" ou pelo voltar: retorna ao cartão Casa se veio de lá. */
+    fun back() {
+        close()
+        val b = onBack
+        onBack = null
+        b?.invoke()
+    }
+
     /** Chamado quando muda a música ou o estado (tocando/pausado). */
     fun render() {
         if (!isOpen) return
         if (music.controller == null) {
             close()
+            onBack = null
             return
         }
         title.text = music.title ?: ""

@@ -1,0 +1,213 @@
+package com.joao.echolauncher
+
+import android.app.Activity
+import android.content.res.ColorStateList
+import android.view.View
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.Toast
+
+/**
+ * Modo Casa (3.1): o atalho "Casa" da barra de cima e o cartão com ar, luz e música.
+ * Botões dentro de um bloco agem na hora; tocar no resto do bloco abre o cartão completo,
+ * e o "X" desse cartão volta para cá.
+ */
+class CasaUi(
+    private val activity: Activity,
+    private val acUi: AcUi,
+    private val musicUi: MusicUi,
+    private val music: MusicWatcher,
+    private val openMusicApp: () -> Unit,
+    private val screenOff: () -> Unit,
+) {
+    private val ac get() = acUi.ac
+
+    // Atalho da barra de cima
+    private val chip: View = activity.findViewById(R.id.casaChip)
+    private val pillAc: TextView = activity.findViewById(R.id.casaPillAc)
+    private val pillLight: ImageView = activity.findViewById(R.id.casaPillLight)
+    private val pillMusic: TextView = activity.findViewById(R.id.casaPillMusic)
+
+    // Cartão
+    private val panel: View = activity.findViewById(R.id.casaPanel)
+    private val title: TextView = activity.findViewById(R.id.casaTitle)
+    private val acBlock: View = activity.findViewById(R.id.casaAc)
+    private val acIcon: ImageView = activity.findViewById(R.id.casaAcIcon)
+    private val acPower: ImageButton = activity.findViewById(R.id.casaAcPower)
+    private val acTemp: TextView = activity.findViewById(R.id.casaAcTemp)
+    private val acSub: TextView = activity.findViewById(R.id.casaAcSub)
+    private val musicArt: ImageView = activity.findViewById(R.id.casaMusicArt)
+    private val musicTitle: TextView = activity.findViewById(R.id.casaMusicTitle)
+    private val musicArtist: TextView = activity.findViewById(R.id.casaMusicArtist)
+    private val musicPlay: ImageButton = activity.findViewById(R.id.casaMusicPlay)
+
+    private val cyan = activity.getColor(R.color.ac)
+    private val muted = activity.getColor(R.color.text_muted)
+    private val primary = activity.getColor(R.color.text_primary)
+    private val dark = activity.getColor(R.color.bg)
+    private val density = activity.resources.displayMetrics.density
+
+    val isOpen: Boolean get() = panel.visibility == View.VISIBLE
+
+    init {
+        chip.setOnClickListener { open() }
+
+        panel.setOnClickListener { close() }
+        activity.findViewById<View>(R.id.casaClose).setOnClickListener { close() }
+
+        // Ar: botões agem na hora; o resto do bloco abre o painel completo
+        acBlock.setOnClickListener { openAcPanel() }
+        acPower.setOnClickListener { if (ac.configured) acUi.togglePower() else notConfigured() }
+        activity.findViewById<View>(R.id.casaAcMinus).setOnClickListener {
+            if (ac.configured) ac.setTarget(ac.state.target - 1) else notConfigured()
+        }
+        activity.findViewById<View>(R.id.casaAcPlus).setOnClickListener {
+            if (ac.configured) ac.setTarget(ac.state.target + 1) else notConfigured()
+        }
+
+        // Luz: entra na 3.2
+        activity.findViewById<View>(R.id.casaLight).setOnClickListener {
+            Toast.makeText(activity, "A luz entra quando a lâmpada chegar", Toast.LENGTH_SHORT).show()
+        }
+
+        // Música
+        activity.findViewById<View>(R.id.casaMusic).setOnClickListener { openMusicPanel() }
+        musicPlay.setOnClickListener { if (music.controller == null) openMusicApp() else music.playPause() }
+        activity.findViewById<View>(R.id.casaMusicPrev).setOnClickListener { music.previous() }
+        activity.findViewById<View>(R.id.casaMusicNext).setOnClickListener { music.next() }
+        activity.findViewById<View>(R.id.casaPlayEcho).setOnClickListener { }
+        activity.findViewById<View>(R.id.casaPlayPhone).setOnClickListener {
+            Toast.makeText(activity, "Tocar no celular chega com o app do S24", Toast.LENGTH_SHORT).show()
+        }
+
+        // Cenas
+        activity.findViewById<View>(R.id.casaSceneSleep).setOnClickListener { sceneSleep() }
+        activity.findViewById<View>(R.id.casaSceneOff).setOnClickListener { sceneAllOff() }
+
+        // Ícones dos textos no tamanho certo (o XML usa o tamanho cheio do desenho)
+        sizeIcon(pillAc, 14)
+        sizeIcon(pillMusic, 14)
+        sizeIcon(activity.findViewById(R.id.casaSceneSleep), 18)
+        sizeIcon(activity.findViewById(R.id.casaSceneOff), 18)
+
+        render()
+    }
+
+    fun open() {
+        panel.visibility = View.VISIBLE
+        ac.refresh()
+        render()
+    }
+
+    fun close() {
+        panel.visibility = View.GONE
+    }
+
+    private fun openAcPanel() {
+        if (!ac.configured) {
+            notConfigured()
+            return
+        }
+        close()
+        acUi.onBack = { open() }
+        acUi.open()
+    }
+
+    private fun openMusicPanel() {
+        if (music.controller == null) {
+            openMusicApp()
+            return
+        }
+        close()
+        musicUi.onBack = { open() }
+        musicUi.open()
+    }
+
+    /** Dormir: ar no modo dormir (se estiver ligado), pausa a música e apaga a tela. */
+    private fun sceneSleep() {
+        if (ac.configured && ac.state.on && !ac.state.sleep) ac.setSleep(true)
+        if (music.isPlaying) music.playPause()
+        close()
+        screenOff()
+    }
+
+    /** Desligar tudo: desliga o ar e pausa a música. */
+    private fun sceneAllOff() {
+        if (ac.configured && ac.state.on) ac.setPower(false)
+        if (music.isPlaying) music.playPause()
+        Toast.makeText(activity, "Ar desligado e música pausada", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun notConfigured() {
+        Toast.makeText(activity, "Ar não configurado: falta o devices.json (veja o README)", Toast.LENGTH_LONG).show()
+    }
+
+    /** Atualiza o atalho e o cartão. Chamado quando muda o ar ou a música. */
+    fun render() {
+        val s = ac.state
+        val link = ac.link
+
+        // Atalho: pílula do ar
+        val acText = when {
+            link == AirConditioner.Link.NOT_CONFIGURED -> "Configurar"
+            link == AirConditioner.Link.OFFLINE && ac.lastUpdate == 0L -> "Sem conexão"
+            link == AirConditioner.Link.UNKNOWN -> "Ar"
+            s.on -> "${s.target}° ${s.modeLabel()}"
+            else -> "Desligado"
+        }
+        pillAc.text = acText
+        pillAc.setBackgroundResource(if (s.on) R.drawable.bg_pill_ac_on else R.drawable.bg_pill_off)
+        pillAc.setTextColor(if (s.on) cyan else muted)
+        pillAc.compoundDrawableTintList = ColorStateList.valueOf(if (s.on) cyan else muted)
+
+        // Atalho: pílula da música
+        pillMusic.text = if (music.isPlaying) "No Echo" else "Música"
+        pillMusic.alpha = if (music.controller != null) 1f else 0.6f
+
+        // Cartão: título com a temperatura do quarto
+        title.text = if (s.room != null) "Casa  ·  Quarto ${s.room} °C" else "Casa"
+
+        // Cartão: bloco do ar
+        acBlock.setBackgroundResource(if (s.on) R.drawable.bg_casa_ac_on else R.drawable.bg_casa_ac)
+        acIcon.imageTintList = ColorStateList.valueOf(if (s.on) cyan else muted)
+        acPower.setBackgroundResource(if (s.on) R.drawable.bg_power_on else R.drawable.bg_power_off)
+        acPower.imageTintList = ColorStateList.valueOf(if (s.on) dark else muted)
+        acTemp.text = "${s.target}°"
+        acTemp.setTextColor(if (s.on) primary else 0xFF5E7290.toInt())
+        acSub.text = when (link) {
+            AirConditioner.Link.NOT_CONFIGURED -> "Não configurado"
+            AirConditioner.Link.SENDING -> "Enviando…"
+            AirConditioner.Link.OFFLINE -> "Sem resposta do ar"
+            AirConditioner.Link.UNKNOWN -> "Conectando…"
+            AirConditioner.Link.OK -> if (s.on) "${s.modeLabel()} · ventilação ${s.fanLabel().lowercase()}" else "Desligado"
+        }
+
+        renderMusic()
+    }
+
+    private fun renderMusic() {
+        val controller = music.controller
+        musicTitle.text = if (controller == null) "Nada tocando" else music.title ?: "Sem título"
+        musicArtist.text = if (controller == null) "Toque para abrir o app" else music.artist ?: ""
+        val art = music.art
+        if (art != null) {
+            musicArt.setImageBitmap(art)
+            musicArt.imageTintList = null
+            musicArt.scaleType = ImageView.ScaleType.CENTER_CROP
+            musicArt.clipToOutline = true
+        } else {
+            musicArt.setImageResource(R.drawable.ic_music)
+            musicArt.imageTintList = ColorStateList.valueOf(activity.getColor(R.color.music_sec))
+            musicArt.scaleType = ImageView.ScaleType.CENTER
+        }
+        musicPlay.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+    }
+
+    private fun sizeIcon(view: TextView, dp: Int) {
+        val px = (dp * density).toInt()
+        val d = view.compoundDrawablesRelative
+        d[0]?.setBounds(0, 0, px, px)
+        view.setCompoundDrawablesRelative(d[0], d[1], d[2], d[3])
+    }
+}

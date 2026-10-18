@@ -18,6 +18,8 @@ import org.json.JSONObject
  *   /music?play_url=LINK            música: toca a versão exata e inicia o rádio dela
  *                                   playlist/álbum: toca a lista (&shuffle=1|0; padrão: álbum em ordem, playlist aleatória)
  *                                   (opcionais: &title=...&artist=...; o andamento sai em music.request)
+ *   /music?play_song=1&id=CÓDIGO&title=...&artist=...&album=...&pos=MS
+ *                                   passa a música do celular para o Echo (código opcional; continua do ponto pos)
  *   /scene?name=sleep|off           cenas Dormir e Desligar tudo
  *
  * Toda resposta traz o estado atualizado (mesmo formato do /status).
@@ -82,6 +84,13 @@ class CasaApi(
         p["vol"]?.toIntOrNull()?.let { pct ->
             val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, (pct.coerceIn(0, 100) * max + 50) / 100, 0)
+        }
+        // Passar do celular para o Echo (3.1.4): a música que tocava no celular, do mesmo ponto
+        if (p["play_song"] != null) {
+            return player.playSong(
+                p["id"], p["title"].orEmpty(), p["artist"].orEmpty(), p["album"].orEmpty(),
+                p["pos"]?.toLongOrNull() ?: 0L,
+            )
         }
         // Tocar no Echo (3.1.3): link do YouTube Music compartilhado no celular
         (p["play_url"] ?: p["play_id"])?.let { link ->

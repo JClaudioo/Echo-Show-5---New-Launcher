@@ -36,6 +36,7 @@ class MetrolistPlayer(
     private val main = Handler(Looper.getMainLooper())
     private var browser: MediaBrowser? = null
     private var job = 0 // cada pedido novo cancela o anterior
+    private var seekMs = 0L // "passar do celular": continuar do ponto em que estava
 
     /** Situação do último pedido, mostrada no /status para o celular acompanhar. */
     var request: JSONObject = JSONObject().put("state", "idle")
@@ -48,6 +49,7 @@ class MetrolistPlayer(
      *    (álbum em ordem, playlist aleatória). Se o link também tem a música (v=), começa por ela.
      */
     fun playLink(link: String, titleHint: String?, artistHint: String?, shuffle: Boolean? = null): String? {
+        seekMs = 0L
         val list = listId(link)
         val id = videoId(link)
         if (list != null) return playList(list, id, shuffle)
@@ -70,6 +72,28 @@ class MetrolistPlayer(
                 withController(my) { c, openedApp -> attempt(my, c, id, title, artist, 1, openedApp) }
             }
         }.start()
+        return null
+    }
+
+    /**
+     * "Passar do celular para o Echo" (3.1.4): a música que estava tocando no celular.
+     * Com o código do YouTube ([id]) toca a versão exata; sem ele, busca por título, artista e álbum.
+     * Nos dois casos continua do ponto [posMs] e inicia o rádio.
+     */
+    fun playSong(id: String?, title: String, artist: String, album: String, posMs: Long): String? {
+        val code = id?.trim()?.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) }
+        if (code == null && title.isBlank()) return "sem música para tocar"
+        val my = ++job
+        seekMs = posMs.coerceAtLeast(0L)
+        setRequest(my, "iniciando", code.orEmpty(), title, artist)
+        request.put("via", if (code != null) "codigo" else "nome")
+        withController(my) { c, openedApp ->
+            if (code != null) attempt(my, c, code, title, artist, 1, openedApp)
+            else {
+                val query = clean(listOf(title, artist, album).filter { it.isNotBlank() }.distinct().joinToString(" "))
+                fallback(my, c, "", query, title, artist, openedApp)
+            }
+        }
         return null
     }
 
@@ -164,7 +188,16 @@ class MetrolistPlayer(
         exact: Boolean, openedApp: Boolean,
     ) {
         if (!playing(c)) runCatching { c.transportControls.play() }
+        // Veio do celular: continua do mesmo ponto (se a versão for outra e mais curta, fica no começo)
+        val seek = seekMs
+        seekMs = 0L
+        val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        if (seek > 3000 && (dur <= 0 || seek < dur - 5000)) {
+            runCatching { c.transportControls.seekTo(seek) }
+        }
+        val via = request.optString("via")
         setRequest(my, if (exact) "tocando" else "outra_versao", id, nowTitle(c) ?: title, nowArtist(c) ?: artist)
+        if (via.isNotEmpty()) request.put("via", via)
         // Rádio: a fila continua depois dessa música
         main.postDelayed({
             if (my == job) runCatching { c.transportControls.sendCustomAction(RADIO, null) }

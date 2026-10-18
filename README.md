@@ -3,6 +3,13 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.4 — passar a música do celular para o Echo
+
+- `/music?play_song=1&id=CÓDIGO&title=...&artist=...&album=...&pos=MS`: o S24 manda a música que estava tocando nele
+  - Com o código do YouTube toca a versão exata; sem ele, busca por título, artista e álbum (versão mais parecida)
+  - Continua do mesmo ponto (`pos`) e inicia o rádio depois
+  - `music.request.via` diz qual caminho foi usado: `codigo` ou `nome`
+
 ## Versão 3.1.3 — Tocar no Echo (música exata + rádio)
 
 - `/music?play_url=LINK` toca no Metrolist, **em segundo plano**, a versão exata do link do YouTube Music

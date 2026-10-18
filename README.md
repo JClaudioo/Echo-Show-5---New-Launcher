@@ -3,6 +3,11 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.2.1 — acender a tela pelo celular
+
+- `/scene?name=wake` acende a tela (de madrugada, como um toque: mostra o dia por 20 s); `night_toggle` apaga se está acesa e acende se está apagada (toque longo no widget do S24)
+- O `/status` traz `night` (tela apagada ou não)
+
 ## Versão 3.2.0 — casa pelo celular
 
 - **Desligar o ar sozinho**: 4º quadrado no painel do ar ("Desligar"); cada toque troca: não → em 1 h → em 2 h → às 04:00 → às 06:00. Mostra a hora e o rodapé avisa "desliga sozinho às …". O Echo confere a cada 15 s; se o ar for desligado de outro jeito, o horário é esquecido

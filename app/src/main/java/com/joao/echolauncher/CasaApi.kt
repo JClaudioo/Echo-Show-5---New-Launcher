@@ -22,7 +22,7 @@ import org.json.JSONObject
  *                                   passa a música do celular para o Echo (código opcional; continua do ponto pos)
  *   /ac?off=next|none|60|04:00      desligar o ar sozinho (3.2)
  *   /timer?start=10 | add=1 | cmd=pause|resume|toggle|cancel   timer do Echo (3.2)
- *   /scene?name=sleep|off|night     cenas Dormir, Desligar tudo e modo noturno (só apaga a tela)
+ *   /scene?name=sleep|off|night|wake|night_toggle   cenas Dormir, Desligar tudo, apagar/acender a tela
  *
  *   /pair?cmd=forget_all            esquece todos os celulares permitidos (cada um pergunta de novo)
  *
@@ -35,6 +35,9 @@ class CasaApi(
     private val acUi: AcUi,
     private val casaUi: CasaUi,
     private val music: MusicWatcher,
+    /** Tela apagada (modo noturno) agora? E acordar a tela (3.2.1). */
+    private val isNight: () -> Boolean = { false },
+    private val wake: () -> Unit = {},
     /** Avisa a tela quando o timer muda pelo celular. */
     private val onTimerChanged: () -> Unit = {},
 ) {
@@ -70,6 +73,9 @@ class CasaApi(
             "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"
             "/scene" -> when (p["name"]) {
                 "night" -> casaUi.nightNow()
+                "wake" -> wake()
+                // Toque longo no widget do celular: apaga se está acesa, acende se está apagada
+                "night_toggle" -> if (isNight()) wake() else casaUi.nightNow()
                 "sleep" -> casaUi.sceneSleep()
                 "off" -> casaUi.sceneAllOff()
                 else -> error = "cena desconhecida"
@@ -207,6 +213,7 @@ class CasaApi(
             .put("ac", acJson)
             .put("music", musicJson)
             .put("timer", timerJson)
+            .put("night", isNight())
             .put("volume", vol)
             .put("light", JSONObject().put("available", false))
     }

@@ -235,7 +235,11 @@ class MainActivity : Activity() {
         acUi.onChange = { casaUi.render() }
 
         // Receptor do Modo Casa: o launcher do S24 controla o ar e a música pela rede de casa
-        val casaApi = CasaApi(this, acUi, casaUi, music) {
+        val casaApi = CasaApi(
+            this, acUi, casaUi, music,
+            isNight = { manualNight || (isNightHours() && System.currentTimeMillis() >= peekUntil) },
+            wake = { wake() },
+        ) {
             // O timer mudou pelo celular: atualiza o relógio e o cartão do timer
             handler.removeCallbacks(timerTick)
             handler.post(timerTick)

@@ -3,6 +3,13 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.2 — tocar pelo código e ar em tempo real
+
+- Novo comando para tocar uma música do YouTube Music no Echo: `/music?play_url=LINK` ou `/music?play_id=CÓDIGO`
+  - `via=session`: pede ao player do Metrolist, sem abrir tela; `via=link`: abre o link e aperta o play quando carregar; `via=auto` (padrão): tenta o player e, se não trocar em 4 s, vai pelo link
+- O `/status` traz o código da música tocando (`music.id`)
+- O Echo consulta o ar a cada 15 s, de dia e de noite, mesmo com outro app aberto: o que for feito pelo controle remoto aparece logo
+
 ## Versão 3.1.1 — receptor do Modo Casa
 
 - O launcher passa a responder na rede de casa (porta 8765) para o launcher do S24: estado do ar e da música, e comandos (ligar o ar, temperatura, modo, dormir, turbo, tocar/pausar, próxima, volume, cenas)

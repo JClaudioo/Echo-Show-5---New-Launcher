@@ -3,6 +3,8 @@
 
     <!-- Clima (Open-Meteo) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Liberada pelo adb: volta à tela inicial depois de abrir uma música no Metrolist -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Alarmes -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />

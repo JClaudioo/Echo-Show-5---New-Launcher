@@ -11,8 +11,8 @@ android {
         applicationId = "com.joao.echolauncher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 22
-        versionName = "3.1.1"
+        versionCode = 23
+        versionName = "3.1.2"
     }
 
     // Chave fixa: todo APK sai com a mesma assinatura, então dá para

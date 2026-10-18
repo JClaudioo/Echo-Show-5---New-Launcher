@@ -4,6 +4,9 @@ import android.app.Activity
 import android.app.SearchManager
 import android.content.Intent
 import android.media.AudioManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import org.json.JSONObject
 
@@ -18,6 +21,8 @@ import org.json.JSONObject
  *   /music?cmd=play|pause|toggle|next|prev
  *   /music?vol=40                   volume da música (0 a 100)
  *   /music?play_query=TÍTULO&artist=ARTISTA   tocar no Echo o que estava no celular
+ *   /music?play_url=LINK            tocar no Echo um link do YouTube Music (3.1.2)
+ *   /music?play_id=CÓDIGO&via=auto|session|link   o mesmo, pelo código do vídeo
  *   /scene?name=sleep|off           cenas Dormir e Desligar tudo
  *
  * Toda resposta traz o estado atualizado (mesmo formato do /status).
@@ -30,6 +35,7 @@ class CasaApi(
 ) {
     private val ac get() = acUi.ac
     private val audio = activity.getSystemService(AudioManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
     private val version: String = runCatching {
         activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
     }.getOrNull() ?: ""
@@ -83,6 +89,22 @@ class CasaApi(
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, (pct.coerceIn(0, 100) * max + 50) / 100, 0)
         }
         p["play_query"]?.let { title -> return playHere(title, p["artist"].orEmpty()) }
+        // Testes da 3.1.2: outros jeitos de pedir ao player do Metrolist (sem abrir tela)
+        p["play_search"]?.let { q ->
+            val c = music.controller ?: return "o player do Metrolist não está ativo"
+            runCatching { c.transportControls.playFromSearch(q, android.os.Bundle()) }
+            return null
+        }
+        p["play_uri"]?.let { u ->
+            val c = music.controller ?: return "o player do Metrolist não está ativo"
+            runCatching { c.transportControls.playFromUri(Uri.parse(u), android.os.Bundle()) }
+            return null
+        }
+        val id = p["play_id"] ?: p["play_url"]?.let { videoId(it) }
+        if (p.containsKey("play_id") || p.containsKey("play_url")) {
+            if (id == null) return "link sem código de música"
+            return playId(id, p["via"] ?: "auto")
+        }
         when (p["cmd"]) {
             null -> {}
             "play" -> if (!music.isPlaying) music.playPause()
@@ -122,6 +144,88 @@ class CasaApi(
         return "o app de música do Echo não aceitou a busca"
     }
 
+    /** Tira o código do vídeo de links como music.youtube.com/watch?v=X, youtu.be/X ou youtube.com/shorts/X. */
+    private fun videoId(url: String): String? {
+        val patterns = listOf(
+            Regex("[?&]v=([A-Za-z0-9_-]{11})"),
+            Regex("youtu\\.be/([A-Za-z0-9_-]{11})"),
+            Regex("/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})"),
+        )
+        return patterns.firstNotNullOfOrNull { it.find(url)?.groupValues?.get(1) }
+            ?: url.trim().takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) }
+    }
+
+    /**
+     * Toca uma música pelo código do YouTube.
+     * "session": pede ao player do Metrolist (sem abrir tela); "link": abre o link no Metrolist
+     * e aperta o play quando a música carregar; "auto": tenta pelo player e, se em 4 s não trocar, vai pelo link.
+     */
+    private fun playId(id: String, via: String): String? {
+        val pkg = musicPackage() ?: return "app de música não encontrado"
+        val controller = music.controller?.takeIf { it.packageName == pkg }
+        if (via != "link" && controller != null) {
+            runCatching { controller.transportControls.playFromMediaId(id, null) }
+            main.postDelayed({
+                music.refresh()
+                if (music.mediaId == id) {
+                    // Trocou pelo player, sem abrir tela: só garante o play
+                    if (!music.isPlaying) music.controller?.transportControls?.play()
+                } else if (via == "auto") {
+                    openLinkAndPlay(id, pkg)
+                }
+            }, 4000)
+            return null
+        }
+        if (via == "session") return "o player do Metrolist não está ativo"
+        openLinkAndPlay(id, pkg)
+        return null
+    }
+
+    /**
+     * Abre o link no app de música e, quando a música certa carregar, aperta o play e volta
+     * para a tela inicial (a música segue em segundo plano). Se em 7 s não trocou (app abrindo
+     * do zero perde o pedido), manda o link de novo. Desiste em 25 s.
+     */
+    private fun openLinkAndPlay(id: String, pkg: String) {
+        fun send() {
+            val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/watch?v=$id"))
+                .setPackage(pkg)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { activity.startActivity(view) }
+        }
+        send()
+        val started = System.currentTimeMillis()
+        var resent = false
+        val check = object : Runnable {
+            override fun run() {
+                music.refresh()
+                val c = music.controller
+                val elapsed = System.currentTimeMillis() - started
+                when {
+                    c != null && music.mediaId == id -> {
+                        if (!music.isPlaying) c.transportControls.play()
+                        main.postDelayed({ backHome() }, 1500)
+                    }
+                    !resent && elapsed > 7000 -> {
+                        resent = true
+                        send()
+                        main.postDelayed(this, 1000)
+                    }
+                    elapsed < 25_000 -> main.postDelayed(this, 1000)
+                    else -> backHome()
+                }
+            }
+        }
+        main.postDelayed(check, 1500)
+    }
+
+    /** Traz a tela inicial de volta (precisa da permissão SYSTEM_ALERT_WINDOW liberada pelo adb). */
+    private fun backHome() {
+        val home = Intent(activity, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        runCatching { activity.startActivity(home) }
+    }
+
     private fun musicPackage(): String? {
         music.controller?.packageName?.let { return it }
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -151,6 +255,7 @@ class CasaApi(
             .put("title", music.title ?: "")
             .put("artist", music.artist ?: "")
             .put("app", controller?.packageName ?: "")
+            .put("id", music.mediaId ?: "")
             .put("position", music.position)
             .put("duration", music.duration)
 

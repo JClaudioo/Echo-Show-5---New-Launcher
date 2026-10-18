@@ -166,6 +166,17 @@ class MainActivity : Activity() {
     private var swiping = false
 
     /** Contagem regressiva do timer, atualizada a cada segundo. */
+    /**
+     * Estado do ar a cada 15 s, de dia e de noite, mesmo com outro app aberto:
+     * o que for feito pelo controle remoto aparece logo aqui e no celular.
+     */
+    private val acTick = object : Runnable {
+        override fun run() {
+            acUi.refresh()
+            handler.postDelayed(this, AC_REFRESH_MS)
+        }
+    }
+
     private val timerTick = object : Runnable {
         override fun run() {
             val left = TimerStore.remaining(this@MainActivity)
@@ -226,6 +237,7 @@ class MainActivity : Activity() {
         val casaApi = CasaApi(this, acUi, casaUi, music)
         casaServer = CasaServer(applicationContext) { path, params -> casaApi.handle(path, params) }
         casaServer.start()
+        handler.postDelayed(acTick, AC_REFRESH_MS)
 
         // Botão da lua: apaga a tela (modo noturno) na hora
         findViewById<View>(R.id.btnScreen).setOnClickListener { screenOff() }
@@ -302,6 +314,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(acTick)
         casaServer.stop()
         super.onDestroy()
     }
@@ -488,8 +501,6 @@ class MainActivity : Activity() {
         loadCachedWeather()
         if (System.currentTimeMillis() - lastWeatherFetch > WEATHER_INTERVAL_MS) fetchWeather()
 
-        // Estado do ar a cada minuto (só com a tela do dia)
-        if (!isNightHours()) acUi.refresh()
     }
 
     /**
@@ -914,6 +925,8 @@ class MainActivity : Activity() {
         private const val NIGHT_END_HOUR = 8
         /** De madrugada, a tela acordada volta ao modo noturno depois disto sem toques. */
         private const val PEEK_MS = 20_000L
+        /** De quanto em quanto tempo o Echo pergunta o estado ao ar. */
+        private const val AC_REFRESH_MS = 15_000L
         /** Distância do deslize para cima que abre os apps. */
         private const val SWIPE_DP = 60
         private const val WEATHER_INTERVAL_MS = 30 * 60_000L

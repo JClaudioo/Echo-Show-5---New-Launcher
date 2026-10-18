@@ -109,6 +109,10 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
                 ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM)
         }
 
+    /** Código da música no app (no Metrolist é o código do vídeo no YouTube). */
+    val mediaId: String?
+        get() = controller?.metadata?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)
+
     val art: Bitmap?
         get() {
             val m = controller?.metadata ?: return null

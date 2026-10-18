@@ -3,6 +3,13 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.1 — receptor do Modo Casa
+
+- O launcher passa a responder na rede de casa (porta 8765) para o launcher do S24: estado do ar e da música, e comandos (ligar o ar, temperatura, modo, dormir, turbo, tocar/pausar, próxima, volume, cenas)
+- Anuncia-se na rede como "EchoCasa" (serviço `_echocasa._tcp`), então o celular acha o Echo sozinho, sem precisar fixar o IP
+- "Tocar no Echo" vindo do celular: se o Echo já está na mesma música, só continua; senão pede ao app de música do Echo para procurar e tocar
+- Teste rápido no PC (na mesma rede): `curl http://IP-DO-ECHO:8765/status`
+
 ## Versão 3.1.0 — Modo Casa
 
 - Atalho **Casa** na barra de cima no lugar dos atalhos do ar e da luz, com o resumo de cada um (ar, luz, música)

@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var acUi: AcUi
     private lateinit var musicUi: MusicUi
     private lateinit var casaUi: CasaUi
+    private lateinit var casaServer: CasaServer
     private lateinit var peekPill: TextView
     private lateinit var swipeHint: View
     private lateinit var smallAlarmBtn: View
@@ -221,6 +222,11 @@ class MainActivity : Activity() {
         casaUi = CasaUi(this, acUi, musicUi, music, { openMusicApp() }, { screenOff() })
         acUi.onChange = { casaUi.render() }
 
+        // Receptor do Modo Casa: o launcher do S24 controla o ar e a música pela rede de casa
+        val casaApi = CasaApi(this, acUi, casaUi, music)
+        casaServer = CasaServer(applicationContext) { path, params -> casaApi.handle(path, params) }
+        casaServer.start()
+
         // Botão da lua: apaga a tela (modo noturno) na hora
         findViewById<View>(R.id.btnScreen).setOnClickListener { screenOff() }
         alarmChip.setOnClickListener { openAlarms() }
@@ -293,6 +299,11 @@ class MainActivity : Activity() {
         if (casaUi.isOpen) casaUi.close()
         acUi.onBack = null
         musicUi.onBack = null
+    }
+
+    override fun onDestroy() {
+        casaServer.stop()
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

@@ -59,17 +59,8 @@ class AcUi(private val activity: Activity) {
             }
         })
 
-        activity.findViewById<View>(R.id.tileMode).setOnClickListener {
-            val list = AcState.MODES
-            val next = list[(list.indexOf(ac.state.mode) + 1) % list.size]
-            ac.setMode(next)
-        }
-        activity.findViewById<View>(R.id.tileTurbo).setOnClickListener {
-            if (ac.state.turbo) ac.setFan(fanBeforeTurbo) else {
-                fanBeforeTurbo = ac.state.fan
-                ac.setFan(AcState.FAN_TURBO)
-            }
-        }
+        activity.findViewById<View>(R.id.tileMode).setOnClickListener { nextMode() }
+        activity.findViewById<View>(R.id.tileTurbo).setOnClickListener { toggleTurbo() }
         activity.findViewById<View>(R.id.tileSleep).setOnClickListener { ac.setSleep(!ac.state.sleep) }
 
         render()
@@ -99,6 +90,20 @@ class AcUi(private val activity: Activity) {
         val b = onBack
         onBack = null
         b?.invoke()
+    }
+
+    /** Próximo modo na ordem do painel (Frio, Ventilar, Secar, Auto). */
+    fun nextMode() {
+        val list = AcState.MODES
+        ac.setMode(list[(list.indexOf(ac.state.mode) + 1) % list.size])
+    }
+
+    /** Liga/desliga o turbo, voltando à velocidade anterior ao desligar. */
+    fun toggleTurbo() {
+        if (ac.state.turbo) ac.setFan(fanBeforeTurbo) else {
+            fanBeforeTurbo = ac.state.fan
+            ac.setFan(AcState.FAN_TURBO)
+        }
     }
 
     fun togglePower() {

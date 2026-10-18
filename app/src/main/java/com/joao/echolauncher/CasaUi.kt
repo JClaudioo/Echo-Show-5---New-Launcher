@@ -125,7 +125,7 @@ class CasaUi(
     }
 
     /** Dormir: ar no modo dormir (se estiver ligado), pausa a música e apaga a tela. */
-    private fun sceneSleep() {
+    fun sceneSleep() {
         if (ac.configured && ac.state.on && !ac.state.sleep) ac.setSleep(true)
         if (music.isPlaying) music.playPause()
         close()
@@ -133,7 +133,7 @@ class CasaUi(
     }
 
     /** Desligar tudo: desliga o ar e pausa a música. */
-    private fun sceneAllOff() {
+    fun sceneAllOff() {
         if (ac.configured && ac.state.on) ac.setPower(false)
         if (music.isPlaying) music.playPause()
         Toast.makeText(activity, "Ar desligado e música pausada", Toast.LENGTH_SHORT).show()

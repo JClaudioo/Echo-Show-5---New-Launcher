@@ -3,6 +3,16 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.2.0 — casa pelo celular
+
+- **Desligar o ar sozinho**: 4º quadrado no painel do ar ("Desligar"); cada toque troca: não → em 1 h → em 2 h → às 04:00 → às 06:00. Mostra a hora e o rodapé avisa "desliga sozinho às …". O Echo confere a cada 15 s; se o ar for desligado de outro jeito, o horário é esquecido
+- **Timer do Echo pelo celular**: `/timer?start=10`, `add=1`, `cmd=pause|resume|toggle|cancel`; o `/status` traz `timer.state` (`idle`, `running`, `paused`), `left` e `total` em ms
+- **Modo noturno pelo celular**: `/scene?name=night` apaga a tela (sem mexer no ar nem na música)
+- **Senha do receptor**: todo pedido precisa de `dev=CÓDIGO` e `devname=NOME`. Um celular novo abre na tela do Echo o aviso "… quer controlar o Echo" (Permitir / Recusar; 30 s sem resposta = recusado). Sem permissão, a resposta vem com `"pairing": true`
+  - Teste pelo PC: acrescente `&dev=pc&devname=PC` e toque em Permitir no Echo na primeira vez
+  - Esquecer todos os celulares: `/pair?cmd=forget_all` (de um celular já permitido)
+- `/ac?off=next|none|60|04:00` muda o desligar sozinho pelo celular; `ac.offAt` no `/status`
+
 ## Versão 3.1.6 — acabamento do "passar para o Echo"
 
 - O pulo para o ponto da música lê a posição real e pula no máximo duas vezes (antes podia engasgar a música)

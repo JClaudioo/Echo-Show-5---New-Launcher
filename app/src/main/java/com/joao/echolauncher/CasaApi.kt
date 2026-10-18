@@ -20,7 +20,13 @@ import org.json.JSONObject
  *                                   (opcionais: &title=...&artist=...; o andamento sai em music.request)
  *   /music?play_song=1&id=CÓDIGO&title=...&artist=...&album=...&pos=MS
  *                                   passa a música do celular para o Echo (código opcional; continua do ponto pos)
- *   /scene?name=sleep|off           cenas Dormir e Desligar tudo
+ *   /ac?off=next|none|60|04:00      desligar o ar sozinho (3.2)
+ *   /timer?start=10 | add=1 | cmd=pause|resume|toggle|cancel   timer do Echo (3.2)
+ *   /scene?name=sleep|off|night     cenas Dormir, Desligar tudo e modo noturno (só apaga a tela)
+ *
+ *   /pair?cmd=forget_all            esquece todos os celulares permitidos (cada um pergunta de novo)
+ *
+ * Todo pedido leva &dev=CÓDIGO-DO-CELULAR&devname=NOME (3.2). Celular novo: o Echo pergunta na tela.
  *
  * Toda resposta traz o estado atualizado (mesmo formato do /status).
  */
@@ -29,7 +35,10 @@ class CasaApi(
     private val acUi: AcUi,
     private val casaUi: CasaUi,
     private val music: MusicWatcher,
+    /** Avisa a tela quando o timer muda pelo celular. */
+    private val onTimerChanged: () -> Unit = {},
 ) {
+    private val pairing = CasaPairing(activity)
     private val ac get() = acUi.ac
     private val audio = activity.getSystemService(AudioManager::class.java)
     private val player = MetrolistPlayer(activity, music, ::backHome)
@@ -38,6 +47,17 @@ class CasaApi(
     }.getOrNull() ?: ""
 
     fun handle(path: String, p: Map<String, String>): JSONObject {
+        // Senha do receptor (3.2): só celulares permitidos no Echo
+        val dev = p["dev"]
+        if (!pairing.isAllowed(dev)) {
+            if (!dev.isNullOrBlank()) pairing.ask(dev, p["devname"].orEmpty())
+            return JSONObject()
+                .put("device", "Echo Show")
+                .put("version", version)
+                .put("ok", false)
+                .put("pairing", true)
+                .put("error", if (dev.isNullOrBlank()) "celular sem identificação" else "permita este celular na tela do Echo")
+        }
         var error: String? = null
         when (path.trimEnd('/')) {
             "", "/status" -> {
@@ -46,7 +66,10 @@ class CasaApi(
             }
             "/ac" -> error = handleAc(p)
             "/music" -> error = handleMusic(p)
+            "/timer" -> error = handleTimer(p)
+            "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"
             "/scene" -> when (p["name"]) {
+                "night" -> casaUi.nightNow()
                 "sleep" -> casaUi.sceneSleep()
                 "off" -> casaUi.sceneAllOff()
                 else -> error = "cena desconhecida"
@@ -56,8 +79,30 @@ class CasaApi(
         return status().put("ok", error == null).apply { if (error != null) put("error", error) }
     }
 
+    /** Timer do Echo pelo celular (3.2): start=MIN, add=MIN, pause, resume, toggle, cancel. */
+    private fun handleTimer(p: Map<String, String>): String? {
+        p["start"]?.toIntOrNull()?.let { if (it in 1..(24 * 60)) TimerStore.start(activity, it) else return "tempo inválido" }
+        p["add"]?.toIntOrNull()?.let { TimerStore.add(activity, it * 60_000L) }
+        when (p["cmd"]) {
+            null -> {}
+            "pause" -> TimerStore.pause(activity)
+            "resume" -> TimerStore.resume(activity)
+            "toggle" -> if (TimerStore.isPaused(activity)) TimerStore.resume(activity) else TimerStore.pause(activity)
+            "cancel" -> TimerStore.cancel(activity)
+            else -> return "comando desconhecido"
+        }
+        onTimerChanged()
+        return null
+    }
+
     private fun handleAc(p: Map<String, String>): String? {
         if (!ac.configured) return "ar não configurado"
+        // Desligar sozinho (3.2): off=next|none|60|04:00
+        p["off"]?.let { v ->
+            if (!ac.state.on && v != "none") return "ligue o ar para escolher a hora de desligar"
+            AcOffTimer.setFromText(activity, v)
+            acUi.checkOffTimer()
+        }
         val s = ac.state
         p["power"]?.let {
             when (it) {
@@ -129,6 +174,7 @@ class CasaApi(
             .put("fanLabel", s.fanLabel())
             .put("sleep", s.sleep)
             .put("turbo", s.turbo)
+            .put("offAt", if (s.on) AcOffTimer.label(activity) else "")
 
         val controller = music.controller
         val musicJson = JSONObject()
@@ -142,6 +188,16 @@ class CasaApi(
             .put("duration", music.duration)
             .put("request", player.request)
 
+        val left = TimerStore.remaining(activity)
+        val timerJson = JSONObject()
+            .put("state", when {
+                left <= 0 -> "idle"
+                TimerStore.isPaused(activity) -> "paused"
+                else -> "running"
+            })
+            .put("left", left.coerceAtLeast(0))
+            .put("total", TimerStore.total(activity))
+
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val vol = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max
 
@@ -150,6 +206,7 @@ class CasaApi(
             .put("version", version)
             .put("ac", acJson)
             .put("music", musicJson)
+            .put("timer", timerJson)
             .put("volume", vol)
             .put("light", JSONObject().put("available", false))
     }

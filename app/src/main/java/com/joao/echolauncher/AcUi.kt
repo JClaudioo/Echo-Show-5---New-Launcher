@@ -62,6 +62,7 @@ class AcUi(private val activity: Activity) {
         activity.findViewById<View>(R.id.tileMode).setOnClickListener { nextMode() }
         activity.findViewById<View>(R.id.tileTurbo).setOnClickListener { toggleTurbo() }
         activity.findViewById<View>(R.id.tileSleep).setOnClickListener { ac.setSleep(!ac.state.sleep) }
+        activity.findViewById<View>(R.id.tileOff).setOnClickListener { nextOffTimer() }
 
         render()
     }
@@ -106,6 +107,22 @@ class AcUi(private val activity: Activity) {
         }
     }
 
+    /** Desligar sozinho: troca a opção (não, 1 h, 2 h, 04:00, 06:00). Só com o ar ligado. */
+    fun nextOffTimer() {
+        if (!ac.state.on) {
+            Toast.makeText(activity, "Ligue o ar para escolher a hora de desligar", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AcOffTimer.next(activity)
+        render()
+    }
+
+    /** Chamado a cada consulta do ar (15 s): desliga quando chega a hora. */
+    fun checkOffTimer() {
+        AcOffTimer.check(activity, ac)
+        render()
+    }
+
     fun togglePower() {
         if (!ac.configured) {
             open()
@@ -140,10 +157,13 @@ class AcUi(private val activity: Activity) {
         tile(R.id.tileMode, s.modeLabel(), false)
         tile(R.id.tileSleep, if (s.sleep) "Ligado" else "Desligado", s.sleep)
         tile(R.id.tileTurbo, if (s.turbo) "Ligado" else "Desligado", s.turbo)
+        val offLabel = AcOffTimer.label(activity)
+        tile(R.id.tileOff, if (offLabel.isNotEmpty() && s.on) offLabel else "Não", offLabel.isNotEmpty() && s.on)
 
         status.text = when (link) {
             AirConditioner.Link.SENDING -> "Enviando…"
-            AirConditioner.Link.OK -> "✓ Atualizado agora · Elgin Eco Inverter II · rede local"
+            AirConditioner.Link.OK -> if (offLabel.isNotEmpty() && s.on) "✓ Atualizado agora · desliga sozinho às $offLabel"
+                else "✓ Atualizado agora · Elgin Eco Inverter II · rede local"
             AirConditioner.Link.OFFLINE -> "Sem resposta do ar. Confira se ele está na tomada e no Wi-Fi."
             AirConditioner.Link.NOT_CONFIGURED -> "Ar não configurado"
             AirConditioner.Link.UNKNOWN -> "Conectando…"

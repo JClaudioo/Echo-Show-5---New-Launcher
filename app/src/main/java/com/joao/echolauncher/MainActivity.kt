@@ -173,6 +173,7 @@ class MainActivity : Activity() {
     private val acTick = object : Runnable {
         override fun run() {
             acUi.refresh()
+            acUi.checkOffTimer() // desligar sozinho (3.2)
             handler.postDelayed(this, AC_REFRESH_MS)
         }
     }
@@ -234,7 +235,11 @@ class MainActivity : Activity() {
         acUi.onChange = { casaUi.render() }
 
         // Receptor do Modo Casa: o launcher do S24 controla o ar e a música pela rede de casa
-        val casaApi = CasaApi(this, acUi, casaUi, music)
+        val casaApi = CasaApi(this, acUi, casaUi, music) {
+            // O timer mudou pelo celular: atualiza o relógio e o cartão do timer
+            handler.removeCallbacks(timerTick)
+            handler.post(timerTick)
+        }
         casaServer = CasaServer(applicationContext) { path, params -> casaApi.handle(path, params) }
         casaServer.start()
         handler.postDelayed(acTick, AC_REFRESH_MS)

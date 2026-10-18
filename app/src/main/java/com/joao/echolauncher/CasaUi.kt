@@ -132,6 +132,12 @@ class CasaUi(
         screenOff()
     }
 
+    /** Modo noturno pelo celular (toque longo no widget Casa): só apaga a tela. */
+    fun nightNow() {
+        close()
+        screenOff()
+    }
+
     /** Desligar tudo: desliga o ar e pausa a música. */
     fun sceneAllOff() {
         if (ac.configured && ac.state.on) ac.setPower(false)

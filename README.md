@@ -3,6 +3,11 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.6 — acabamento do "passar para o Echo"
+
+- O pulo para o ponto da música lê a posição real e pula no máximo duas vezes (antes podia engasgar a música)
+- Na busca pelo nome, a música só é aceita se o artista também bater (ex.: pedir Seu Jorge e vir Raimundos)
+
 ## Versão 3.1.5 — ajustes do "passar para o Echo"
 
 - O launcher liga o player do Metrolist em segundo plano assim que o Echo liga (sem abrir tela) e mantém ele pronto; se cair, liga de novo sozinho

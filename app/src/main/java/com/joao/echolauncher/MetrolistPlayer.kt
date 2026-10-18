@@ -203,7 +203,7 @@ class MetrolistPlayer(
         val before = mediaId(c)
         runCatching { c.transportControls.playFromMediaId("search/$query/", null) }
         waitFor(my, c, 15_000, {
-            mediaId(c).let { it != null && it != before } && playing(c) && similar(nowTitle(c), title)
+            mediaId(c).let { it != null && it != before } && playing(c) && similar(nowTitle(c), title) && sameArtist(nowArtist(c), artist)
         }) { ok ->
             if (ok) started(my, c, mediaId(c) ?: id, title, artist, exact = false, openedApp = openedApp)
             else {
@@ -237,21 +237,31 @@ class MetrolistPlayer(
      * Pula para [target] só quando a música já está tocando de verdade (logo que ela carrega o
      * player ignora o pulo e volta ao começo). Confere depois e tenta de novo, até 5 vezes.
      */
-    private fun seekWhenReady(my: Int, c: MediaController, target: Long, tries: Int) {
-        if (my != job || tries > 12) return
+    private fun seekWhenReady(my: Int, c: MediaController, target: Long, tries: Int, seeks: Int = 0) {
+        if (my != job || tries > 15 || seeks >= 2) return
         val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         if (dur > 0 && target >= dur - 5000) return // versão mais curta: fica do começo
-        val ps = c.playbackState
-        if (ps?.state != PlaybackState.STATE_PLAYING || dur <= 0) {
-            main.postDelayed({ seekWhenReady(my, c, target, tries + 1) }, 700)
+        if (c.playbackState?.state != PlaybackState.STATE_PLAYING || dur <= 0) {
+            main.postDelayed({ seekWhenReady(my, c, target, tries + 1, seeks) }, 700)
             return
         }
         runCatching { c.transportControls.seekTo(target) }
+        // Confere uma vez, pela posição de agora (não a do último aviso do player); no máximo 2 pulos
         main.postDelayed({
             if (my != job) return@postDelayed
-            val pos = c.playbackState?.position ?: 0L
-            if (kotlin.math.abs(pos - target) > 6000 && tries < 12) seekWhenReady(my, c, target, tries + 3)
-        }, 1800)
+            val now = livePosition(c)
+            if (now in 0 until target - 8000) seekWhenReady(my, c, target, tries + 1, seeks + 1)
+        }, 2500)
+    }
+
+    /** Posição atual da música, contando o tempo desde o último aviso do player. */
+    private fun livePosition(c: MediaController): Long {
+        val ps = c.playbackState ?: return -1
+        var pos = ps.position
+        if (ps.state == PlaybackState.STATE_PLAYING && ps.lastPositionUpdateTime > 0) {
+            pos += ((android.os.SystemClock.elapsedRealtime() - ps.lastPositionUpdateTime) * ps.playbackSpeed).toLong()
+        }
+        return pos
     }
 
     /** Player recém-ligado: espera ele ficar pronto antes do primeiro pedido (senão ele ignora ou toca a fila antiga). */
@@ -379,6 +389,16 @@ class MetrolistPlayer(
         val b = norm(wanted)
         if (a.isEmpty() || b.isEmpty()) return false
         return a.contains(b) || b.contains(a)
+    }
+
+    /** O artista tocando bate com o pedido? (basta uma palavra em comum; sem artista no pedido, aceita) */
+    private fun sameArtist(now: String?, wanted: String): Boolean {
+        fun words(x: String) = java.text.Normalizer.normalize(x, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase()
+            .split(Regex("[^a-z0-9]+")).filter { it.length > 2 && it !in setOf("the", "and", "feat", "com") }.toSet()
+        val w = words(wanted)
+        if (w.isEmpty()) return true
+        return words(now ?: return false).any { it in w }
     }
 
     /** Tira "/" (separador do pedido) e excesso de espaços. */

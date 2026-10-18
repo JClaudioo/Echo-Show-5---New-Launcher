@@ -3,6 +3,18 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.1.3 — Tocar no Echo (música exata + rádio)
+
+- `/music?play_url=LINK` toca no Metrolist, **em segundo plano**, a versão exata do link do YouTube Music
+  - Descobre título e artista pelo próprio link (oEmbed do YouTube) e pede ao player `search/<título artista>/<código>`
+  - Confere se o código que começou a tocar é o do link; se não, tenta mais uma vez; se ainda não, toca a versão mais parecida
+  - Quando começa, inicia o **rádio** da música (a fila continua depois dela)
+  - Se o player do Metrolist não estiver ativo, liga pelo MediaBrowser; em último caso abre o app e volta para a tela inicial
+  - **Playlist e álbum** (links com `list=`): toca a lista inteira pelo player do Metrolist — álbum em ordem, playlist aleatória (`&shuffle=1` ou `&shuffle=0` muda isso); se o link vier de uma música dentro da lista, começa por ela
+  - Andamento no `/status`, em `music.request.state`: `buscando`, `iniciando`, `tocando`, `outra_versao`, `tocando_lista`, `falhou`
+- No Metrolist, **"Fila de rádio automática" precisa ficar desligada** (senão ele troca a música)
+- Saíram os comandos de teste da 3.1.2 (`via=`, `play_search`, `play_uri`, `play_query`)
+
 ## Versão 3.1.2 — tocar pelo código e ar em tempo real
 
 - Novo comando para tocar uma música do YouTube Music no Echo: `/music?play_url=LINK` ou `/music?play_id=CÓDIGO`

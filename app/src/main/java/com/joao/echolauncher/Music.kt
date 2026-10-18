@@ -73,6 +73,16 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
         controller = null
     }
 
+    /** Sessão ativa de um app específico (ex.: o player do Metrolist), mesmo que não seja a mostrada. */
+    fun sessionFor(pkg: String): MediaController? {
+        if (controller?.packageName == pkg) return controller
+        return try {
+            msm.getActiveSessions(listenerComponent).firstOrNull { it.packageName == pkg }
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
     /** Reavalia qual sessão mostrar (prefere a que está tocando). */
     fun refresh() = pick(null)
 

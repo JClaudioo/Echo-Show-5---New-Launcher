@@ -3,7 +3,7 @@
 
     <!-- Clima (Open-Meteo) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Liberada pelo adb: volta à tela inicial depois de abrir uma música no Metrolist -->
+    <!-- Liberada pelo adb: volta à tela inicial se o Metrolist precisar ser aberto para tocar -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Alarmes -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -19,6 +19,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Tocar no Echo: ligar o player do Metrolist sem abrir a tela -->
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
         </intent>
     </queries>
 

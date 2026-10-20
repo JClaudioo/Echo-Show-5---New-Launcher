@@ -239,6 +239,7 @@ class MainActivity : Activity() {
             this, acUi, casaUi, music,
             isNight = { manualNight || (isNightHours() && System.currentTimeMillis() >= peekUntil) },
             wake = { wake() },
+            onAlarmsChanged = { updateAlarmTexts() },
         ) {
             // O timer mudou pelo celular: atualiza o relógio e o cartão do timer
             handler.removeCallbacks(timerTick)

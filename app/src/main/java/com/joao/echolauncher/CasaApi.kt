@@ -3,6 +3,7 @@ package com.joao.echolauncher
 import android.app.Activity
 import android.content.Intent
 import android.media.AudioManager
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -24,6 +25,7 @@ import org.json.JSONObject
  *   /timer?start=10 | add=1 | cmd=pause|resume|toggle|cancel   timer do Echo (3.2)
  *   /scene?name=sleep|off|night|wake|night_toggle   cenas Dormir, Desligar tudo, apagar/acender a tela
  *
+ *   /alarm?add=HH:MM&days=M | id=N&time=HH:MM&days=M | id=N&enabled=1|0 | id=N&delete=1   despertadores (3.3)
  *   /pair?cmd=forget_all            esquece todos os celulares permitidos (cada um pergunta de novo)
  *
  * Todo pedido leva &dev=CÓDIGO-DO-CELULAR&devname=NOME (3.2). Celular novo: o Echo pergunta na tela.
@@ -38,6 +40,8 @@ class CasaApi(
     /** Tela apagada (modo noturno) agora? E acordar a tela (3.2.1). */
     private val isNight: () -> Boolean = { false },
     private val wake: () -> Unit = {},
+    /** Avisa a tela quando um despertador muda pelo celular (3.3). */
+    private val onAlarmsChanged: () -> Unit = {},
     /** Avisa a tela quando o timer muda pelo celular. */
     private val onTimerChanged: () -> Unit = {},
 ) {
@@ -70,6 +74,7 @@ class CasaApi(
             "/ac" -> error = handleAc(p)
             "/music" -> error = handleMusic(p)
             "/timer" -> error = handleTimer(p)
+            "/alarm" -> error = handleAlarm(p)
             "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"
             "/scene" -> when (p["name"]) {
                 "night" -> casaUi.nightNow()
@@ -83,6 +88,63 @@ class CasaApi(
             else -> error = "caminho desconhecido"
         }
         return status().put("ok", error == null).apply { if (error != null) put("error", error) }
+    }
+
+    /**
+     * Despertadores pelo celular (3.3):
+     *   add=HH:MM&days=MÁSCARA      cria (days: bit 0 = domingo ... bit 6 = sábado; 0 = só uma vez)
+     *   id=N&time=HH:MM&days=M      muda hora e dias
+     *   id=N&enabled=1|0            liga ou desliga
+     *   id=N&delete=1               apaga
+     */
+    private fun handleAlarm(p: Map<String, String>): String? {
+        fun parseTime(v: String): Pair<Int, Int>? {
+            val parts = v.split(":").mapNotNull { it.trim().toIntOrNull() }
+            if (parts.size != 2 || parts[0] !in 0..23 || parts[1] !in 0..59) return null
+            return parts[0] to parts[1]
+        }
+        val days = p["days"]?.toIntOrNull()?.coerceIn(0, 0b1111111)
+        p["add"]?.let { v ->
+            val (h, m) = parseTime(v) ?: return "hora inválida"
+            AlarmStore.upsert(activity, Alarm(AlarmStore.newId(activity), h, m, days ?: 0, "", true))
+            onAlarmsChanged()
+            return null
+        }
+        val id = p["id"]?.toIntOrNull() ?: return "falta o despertador (id)"
+        val alarm = AlarmStore.all(activity).firstOrNull { it.id == id } ?: return "despertador não encontrado"
+        if (p["delete"] == "1") {
+            AlarmStore.delete(activity, alarm)
+            onAlarmsChanged()
+            return null
+        }
+        p["time"]?.let { v ->
+            val (h, m) = parseTime(v) ?: return "hora inválida"
+            alarm.hour = h
+            alarm.minute = m
+            alarm.enabled = true
+        }
+        if (days != null) alarm.days = days
+        p["enabled"]?.let { alarm.enabled = it == "1" || it == "true" }
+        AlarmStore.upsert(activity, alarm)
+        onAlarmsChanged()
+        return null
+    }
+
+    /** "hoje", "amanhã (ter)" ou o dia da semana, para o próximo despertador. */
+    private fun whenText(at: Long): String {
+        val cal = java.util.Calendar.getInstance()
+        val today = cal.get(java.util.Calendar.DAY_OF_YEAR) to cal.get(java.util.Calendar.YEAR)
+        cal.timeInMillis = at
+        val names = listOf("dom", "seg", "ter", "qua", "qui", "sex", "sáb")
+        val dow = names[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+        val day = cal.get(java.util.Calendar.DAY_OF_YEAR) to cal.get(java.util.Calendar.YEAR)
+        val tomorrow = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }
+            .let { it.get(java.util.Calendar.DAY_OF_YEAR) to it.get(java.util.Calendar.YEAR) }
+        return when (day) {
+            today -> "hoje ($dow)"
+            tomorrow -> "amanhã ($dow)"
+            else -> dow
+        }
     }
 
     /** Timer do Echo pelo celular (3.2): start=MIN, add=MIN, pause, resume, toggle, cancel. */
@@ -214,6 +276,20 @@ class CasaApi(
             .put("music", musicJson)
             .put("timer", timerJson)
             .put("night", isNight())
+            .put("alarms", JSONArray().apply {
+                AlarmStore.all(activity).forEach { a ->
+                    put(JSONObject()
+                        .put("id", a.id)
+                        .put("hour", a.hour)
+                        .put("minute", a.minute)
+                        .put("days", a.days)
+                        .put("daysText", a.daysText())
+                        .put("enabled", a.enabled))
+                }
+            })
+            .put("nextAlarm", AlarmStore.next(activity)?.let { (a, at) ->
+                JSONObject().put("id", a.id).put("time", a.timeText()).put("when", whenText(at))
+            } ?: JSONObject.NULL)
             .put("volume", vol)
             .put("light", JSONObject().put("available", false))
     }

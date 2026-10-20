@@ -142,7 +142,7 @@
             android:padding="0dp"
             android:text="5 min"
             android:textAllCaps="false"
-            android:textColor="#FFE4E7EB"
+            android:textColor="#FF111214"
             android:textSize="15sp" />
 
         <Button
@@ -157,7 +157,7 @@
             android:padding="0dp"
             android:text="10 min"
             android:textAllCaps="false"
-            android:textColor="#FFE4E7EB"
+            android:textColor="#FF111214"
             android:textSize="15sp" />
 
         <Button
@@ -172,7 +172,7 @@
             android:padding="0dp"
             android:text="15 min"
             android:textAllCaps="false"
-            android:textColor="#FFE4E7EB"
+            android:textColor="#FF111214"
             android:textSize="15sp" />
 
         <Button
@@ -187,7 +187,7 @@
             android:padding="0dp"
             android:text="30 min"
             android:textAllCaps="false"
-            android:textColor="#FFE4E7EB"
+            android:textColor="#FF111214"
             android:textSize="15sp" />
 
         <Button

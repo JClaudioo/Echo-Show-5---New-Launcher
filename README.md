@@ -3,6 +3,13 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 3.4.0 — tema branco
+
+- Visual novo para a tela antiga do Echo: fundo claro, cartões brancos com borda fina, letras pretas e detalhes em vermelho
+- Relógio, temperatura do ar, despertadores e timer com letras mais grossas; risco vermelho ao lado da hora
+- Ar, música, clima, timer, volume e alarme tocando seguem o mesmo tema
+- O modo noturno (00h às 08h) continua preto e vermelho, para não clarear o quarto
+
 ## Versão 3.3.0 — despertadores pelo celular
 
 - O `/status` traz `alarms` (id, hora, minuto, dias, texto dos dias, ligado) e `nextAlarm` (hora e "amanhã (ter)")

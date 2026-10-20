@@ -101,13 +101,13 @@
                         android:background="@drawable/bg_pill_music"
                         android:drawableStart="@drawable/ic_music"
                         android:drawablePadding="4dp"
-                        android:drawableTint="#FFFFB3C2"
+                        android:drawableTint="#FFC8281F"
                         android:gravity="center_vertical"
                         android:maxLines="1"
                         android:paddingStart="8dp"
                         android:paddingEnd="10dp"
                         android:text="No Echo"
-                        android:textColor="#FFFFB3C2"
+                        android:textColor="#FFC8281F"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -146,6 +146,13 @@
                     android:paddingEnd="20dp"
                     android:paddingBottom="8dp">
 
+                    <!-- Risco vermelho ao lado da hora (tema branco) -->
+                    <View
+                        android:layout_width="4dp"
+                        android:layout_height="96dp"
+                        android:layout_marginEnd="20dp"
+                        android:background="@drawable/bg_accent_bar" />
+
                     <TextClock
                         android:id="@+id/clockBigTime"
                         android:layout_width="0dp"
@@ -154,13 +161,13 @@
                         android:autoSizeMaxTextSize="140sp"
                         android:autoSizeMinTextSize="40sp"
                         android:autoSizeTextType="uniform"
-                        android:fontFamily="sans-serif-thin"
+                        android:fontFamily="sans-serif-light"
                         android:format12Hour="HH:mm"
                         android:format24Hour="HH:mm"
                         android:gravity="center_vertical|start"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FFF7F8FA" />
+                        android:textColor="#FF111214" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -193,7 +200,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="10dp"
-                                android:textColor="#FFE4E7EB"
+                                android:textColor="#FF111214"
                                 android:textSize="15sp" />
                         </LinearLayout>
 
@@ -231,7 +238,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="10dp"
                                 android:text="Timer"
-                                android:textColor="#FFE4E7EB"
+                                android:textColor="#FF111214"
                                 android:textSize="15sp"
                                 android:fontFeatureSettings="tnum" />
                         </LinearLayout>
@@ -409,7 +416,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
-                        android:textColor="#FFE6EEF8"
+                        android:textColor="#FF111214"
                         android:textSize="46sp" />
                 </LinearLayout>
 
@@ -561,11 +568,11 @@
                             android:id="@+id/clockSmallTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-thin"
+                            android:fontFamily="sans-serif-light"
                             android:format12Hour="HH:mm"
                             android:format24Hour="HH:mm"
                             android:includeFontPadding="false"
-                            android:textColor="#FFF7F8FA"
+                            android:textColor="#FF111214"
                             android:textSize="52sp" />
 
                         <TextView
@@ -706,7 +713,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#24FFFFFF" />
+                        android:background="#14111214" />
 
                     <!-- Chance de chuva nas próximas 5 horas (preenchido pelo código) -->
                     <LinearLayout
@@ -720,7 +727,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#24FFFFFF" />
+                        android:background="#14111214" />
 
                     <!-- Próximos 6 dias em duas colunas (preenchido pelo código) -->
                     <LinearLayout

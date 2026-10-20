@@ -194,7 +194,7 @@ class MainActivity : Activity() {
             if (active) {
                 val total = TimerStore.total(this@MainActivity).coerceAtLeast(left)
                 timerChipRing.strokeDp = 3.5f
-                timerChipRing.color = if (paused) 0xFFFFB45E.toInt() else getColor(R.color.today)
+                timerChipRing.color = if (paused) 0xFFD9822B.toInt() else getColor(R.color.today)
                 timerChipRing.fraction = left.toFloat() / total
             }
             timerChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
@@ -204,7 +204,7 @@ class MainActivity : Activity() {
             if (active) {
                 val total = TimerStore.total(this@MainActivity).coerceAtLeast(left)
                 smallTimerRing.strokeDp = 3.5f
-                smallTimerRing.color = if (paused) 0xFFFFB45E.toInt() else getColor(R.color.today)
+                smallTimerRing.color = if (paused) 0xFFD9822B.toInt() else getColor(R.color.today)
                 smallTimerRing.fraction = left.toFloat() / total
             }
             smallTimerBtn.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
@@ -455,6 +455,7 @@ class MainActivity : Activity() {
         // Card do clima: fundo arredondado (cor muda com o tempo) e cantos recortados
         weatherBg.cornerRadius = 18 * dp()
         weatherBg.setColor(WeatherRepo.background(WeatherScene.CLOUD))
+        weatherBg.setStroke(dp().toInt().coerceAtLeast(1), getColor(R.color.line))
         weatherCard.background = weatherBg
         weatherCard.clipToOutline = true
         // A cada quadro da animação: clarão do raio e pulso da borda do alerta
@@ -462,7 +463,7 @@ class MainActivity : Activity() {
             weatherFlash.alpha = flash * 0.10f
             if (weatherAlert) {
                 val alpha = (0.35f + 0.65f * pulse) * 255
-                weatherBg.setStroke((2 * dp()).toInt(), (alpha.toInt() shl 24) or 0x8EC5FF)
+                weatherBg.setStroke((2 * dp()).toInt(), (alpha.toInt() shl 24) or 0xC8281F)
             }
         }
         calMonth = findViewById(R.id.calMonth)
@@ -738,7 +739,7 @@ class MainActivity : Activity() {
         val active = homeAlarm?.enabled == true
         alarmChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
         alarmChipIcon.imageTintList = ColorStateList.valueOf(getColor(if (active) R.color.accent else R.color.text_muted))
-        alarmChipText.setTextColor(if (active) 0xFFE4E7EB.toInt() else getColor(R.color.text_muted))
+        alarmChipText.setTextColor(if (active) 0xFF111214.toInt() else getColor(R.color.text_muted))
     }
 
     /** "hoje", "amanhã" ou o dia da semana. */
@@ -847,13 +848,13 @@ class MainActivity : Activity() {
     private fun showWeather(data: WeatherData) {
         weatherTemp.text = "${data.temp}°"
         weatherSummary.text = data.summary
-        weatherSummary.setTextColor(if (data.alert) 0xFFFFFFFF.toInt() else getColor(R.color.weather_text))
+        weatherSummary.setTextColor(if (data.alert) getColor(R.color.accent) else getColor(R.color.weather_text))
         weatherSummary.setTypeface(null, if (data.alert) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
 
-        // Fundo do card muda conforme o tempo; alerta = borda azul pulsando (sem som)
+        // Fundo do card muda conforme o tempo; alerta = borda vermelha pulsando (sem som)
         weatherAlert = data.alert
         weatherBg.setColor(WeatherRepo.background(data.scene))
-        weatherBg.setStroke(if (data.alert) (2 * dp()).toInt() else 0, getColor(R.color.accent))
+        weatherBg.setStroke(if (data.alert) (2 * dp()).toInt() else dp().toInt().coerceAtLeast(1), getColor(if (data.alert) R.color.accent else R.color.line))
         if (weatherAnim.scene != data.scene) weatherAnim.scene = data.scene
 
         // Chance de chuva nas próximas 5 horas

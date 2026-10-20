@@ -21,7 +21,7 @@
             android:padding="13dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_back"
-            android:tint="#FFC7CDD4" />
+            android:tint="#FF4E535B" />
 
         <TextView
             android:layout_width="0dp"
@@ -41,7 +41,7 @@
             android:padding="13dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_settings"
-            android:tint="#FFC7CDD4" />
+            android:tint="#FF4E535B" />
     </LinearLayout>
 
     <GridView

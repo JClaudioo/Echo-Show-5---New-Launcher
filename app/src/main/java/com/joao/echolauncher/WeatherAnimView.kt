@@ -199,11 +199,11 @@ class WeatherAnimView @JvmOverloads constructor(
 
     companion object {
         private const val FRAME_MS = 33L
-        private val WHITE = 0xFFFFFFFF.toInt()
+        private val WHITE = 0xFF33373D.toInt() // traço das nuvens (escuro no cartão branco)
         private val YELLOW = 0xFFFFD27A.toInt()
-        private val MOON = 0xFFE6EEF8.toInt()
-        private val RAIN = 0xFF9CC9F5.toInt()
-        private const val CLOUD_LIGHT = 0x22FFFFFF
-        private val CLOUD_DARK = 0xFF2A3A52.toInt()
+        private val MOON = 0xFFB5B2AC.toInt()
+        private val RAIN = 0xFF5F8DB8.toInt()
+        private const val CLOUD_LIGHT = 0x14111214
+        private val CLOUD_DARK = 0xFFE6E4E0.toInt()
     }
 }

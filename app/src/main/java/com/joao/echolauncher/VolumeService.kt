@@ -224,10 +224,10 @@ class VolumeService : AccessibilityService() {
         private const val HIDE_AFTER_MS = 3000L
 
         private val DAY = Palette(
-            dim = 0x73050A14, panel = 0xFF12203A.toInt(), border = 0xFF22355A.toInt(), muteBg = 0xFF1C2E4E.toInt(),
-            accent = 0xFF8EC5FF.toInt(), text = 0xFFF1F2F4.toInt(), secondary = 0xFFC7D4E4.toInt(), muted = 0xFF8EA3BF.toInt(),
-            track = 0xFF22355A.toInt(), fill = 0xFF3D8BFD.toInt(), thumb = 0xFFFFFFFF.toInt(),
-            fillAlarm = 0xFF8EA3BF.toInt(), thumbAlarm = 0xFFC7D4E4.toInt()
+            dim = 0x59111214, panel = 0xFFFFFFFF.toInt(), border = 0xFFD9D7D2.toInt(), muteBg = 0xFFF1F0ED.toInt(),
+            accent = 0xFFC8281F.toInt(), text = 0xFF111214.toInt(), secondary = 0xFF33373D.toInt(), muted = 0xFF4E535B.toInt(),
+            track = 0xFFD9D7D2.toInt(), fill = 0xFFC8281F.toInt(), thumb = 0xFFC8281F.toInt(),
+            fillAlarm = 0xFF4E535B.toInt(), thumbAlarm = 0xFF33373D.toInt()
         )
 
         private val NIGHT = Palette(

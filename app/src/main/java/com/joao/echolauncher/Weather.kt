@@ -162,10 +162,10 @@ object WeatherRepo {
 
     /** Cor de fundo do card para cada cena. */
     fun background(scene: WeatherScene): Int = when (scene) {
-        WeatherScene.SUN -> 0xFF1D4A73.toInt()
-        WeatherScene.NIGHT -> 0xFF0F1E36.toInt()
-        WeatherScene.CLOUD -> 0xFF1E3A55.toInt()
-        WeatherScene.LIGHT_RAIN -> 0xFF1A3350.toInt()
-        WeatherScene.STORM -> 0xFF142338.toInt()
+        WeatherScene.SUN -> 0xFFFFFFFF.toInt()
+        WeatherScene.NIGHT -> 0xFFFFFFFF.toInt()
+        WeatherScene.CLOUD -> 0xFFFFFFFF.toInt()
+        WeatherScene.LIGHT_RAIN -> 0xFFFFFFFF.toInt()
+        WeatherScene.STORM -> 0xFFFFFFFF.toInt()
     }
 }

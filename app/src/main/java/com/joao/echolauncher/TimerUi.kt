@@ -35,7 +35,7 @@ class TimerUi(private val activity: Activity, private val onTimerChanged: () -> 
     private val clock = SimpleDateFormat("HH:mm", Locale("pt", "BR"))
 
     private val blue = activity.getColor(R.color.today)
-    private val amber = 0xFFFFB45E.toInt()
+    private val amber = 0xFFD9822B.toInt()
 
     /** Tempo escolhido na tela de escolha, em minutos. */
     private var chosen = 10

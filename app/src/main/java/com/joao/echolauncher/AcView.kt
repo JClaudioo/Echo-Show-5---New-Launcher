@@ -31,7 +31,7 @@ class AcView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         style = Paint.Style.STROKE
         strokeWidth = 2f
         strokeCap = Paint.Cap.ROUND
-        color = 0xCC9FD8F0.toInt()
+        color = 0xCC7FA8C9.toInt()
     }
     private val curves: List<Path> = listOf(
         floatArrayOf(70f, 64f, 54f, 40f), floatArrayOf(100f, 98f, 92f, 86f), floatArrayOf(130f, 130f, 128f, 126f),
@@ -53,15 +53,15 @@ class AcView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         canvas.scale(s, s)
 
         // Corpo da unidade
-        fill.color = 0xFFEEF3F8.toInt()
+        fill.color = 0xFFE6E4E0.toInt()
         canvas.drawRoundRect(RectF(20f, 20f, 260f, 90f), 14f, 14f, fill)
-        fill.color = 0xFFD5DEE8.toInt()
+        fill.color = 0xFFC9C6C0.toInt()
         canvas.drawRoundRect(RectF(20f, 74f, 260f, 90f), 8f, 8f, fill)
         fill.color = 0xFF2A3A52.toInt()
         canvas.drawRoundRect(RectF(44f, 80f, 236f, 84f), 2f, 2f, fill)
-        fill.color = 0xFFB9C6D4.toInt()
+        fill.color = 0xFF8A8E95.toInt()
         canvas.drawCircle(44f, 40f, 2f, fill)
-        text.color = if (on) 0xFF3FB6CC.toInt() else 0xFFB9C6D4.toInt()
+        text.color = if (on) 0xFFC8281F.toInt() else 0xFF8A8E95.toInt()
         canvas.drawText(temp.toString(), 226f, 46f, text)
 
         // Vento: traços que "descem" pelas curvas

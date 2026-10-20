@@ -88,7 +88,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:text="Fecha sozinho em 30 s (conta como recusado)"
-            android:textColor="#FF5E7290"
+            android:textColor="#FF8A8E95"
             android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

@@ -14,12 +14,12 @@ class TimerRingView @JvmOverloads constructor(context: Context, attrs: Attribute
     /** 0..1 — quanto do tempo ainda falta. */
     var fraction = 0f
         set(v) { field = v.coerceIn(0f, 1f); invalidate() }
-    var color = 0xFF3D8BFD.toInt()
+    var color = 0xFFC8281F.toInt()
         set(v) { field = v; invalidate() }
     var strokeDp = 12f
         set(v) { field = v; invalidate() }
 
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFF1A2A47.toInt() }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFFE6E4E0.toInt() }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val box = RectF()
 

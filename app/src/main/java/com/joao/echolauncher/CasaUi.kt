@@ -180,7 +180,7 @@ class CasaUi(
         acPower.setBackgroundResource(if (s.on) R.drawable.bg_power_on else R.drawable.bg_power_off)
         acPower.imageTintList = ColorStateList.valueOf(if (s.on) dark else muted)
         acTemp.text = "${s.target}°"
-        acTemp.setTextColor(if (s.on) primary else 0xFF5E7290.toInt())
+        acTemp.setTextColor(if (s.on) primary else 0xFF8A8E95.toInt())
         acSub.text = when (link) {
             AirConditioner.Link.NOT_CONFIGURED -> "Não configurado"
             AirConditioner.Link.SENDING -> "Enviando…"

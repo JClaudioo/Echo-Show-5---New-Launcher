@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema azul-noite (dia) -->
-    <color name="bg">#FF0A1322</color>
-    <color name="card">#FF12203A</color>
-    <color name="line">#FF22355A</color>
-    <color name="chip">#FF1C2E4E</color>
-    <color name="accent">#FF8EC5FF</color>
-    <color name="today">#FF3D8BFD</color>
-    <color name="text_primary">#FFF1F2F4</color>
-    <color name="text_secondary">#FFC7D4E4</color>
-    <color name="text_muted">#FF8EA3BF</color>
+    <!-- Tema branco (dia): fundo claro, cartões brancos, letras pretas, detalhes em vermelho -->
+    <color name="bg">#FFECEBE8</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="line">#FFD9D7D2</color>
+    <color name="chip">#FFF1F0ED</color>
+    <color name="accent">#FFC8281F</color>
+    <color name="today">#FFC8281F</color>
+    <color name="text_primary">#FF111214</color>
+    <color name="text_secondary">#FF33373D</color>
+    <color name="text_muted">#FF4E535B</color>
 
     <!-- Clima -->
-    <color name="weather_bg">#FF173550</color>
-    <color name="weather_text">#FFD3E2F0</color>
-    <color name="weather_sec">#FFB9CFE3</color>
-    <color name="weather_line">#FF2D4D6B</color>
+    <color name="weather_bg">#FFFFFFFF</color>
+    <color name="weather_text">#FF33373D</color>
+    <color name="weather_sec">#FF4E535B</color>
+    <color name="weather_line">#FFD9D7D2</color>
 
     <!-- Música -->
-    <color name="music_bg">#FF3B0F20</color>
-    <color name="music_mid">#FF5A1A30</color>
-    <color name="music_accent">#FFFF6B88</color>
-    <color name="music_text">#FFFFE9EE</color>
-    <color name="music_sec">#FFE3A9B6</color>
+    <color name="music_bg">#FFFFFFFF</color>
+    <color name="music_mid">#FFF1F0ED</color>
+    <color name="music_accent">#FFC8281F</color>
+    <color name="music_text">#FF111214</color>
+    <color name="music_sec">#FF4E535B</color>
 
     <!-- Modo noturno -->
     <color name="night_red">#FFFF3B30</color>
@@ -31,11 +31,11 @@
     <color name="night_border">#FF5E1711</color>
     <color name="night_btn">#FF8A1C14</color>
     <color name="night_icon">#FFFF8A80</color>
-    <!-- Casa: ar-condicionado (ciano, separado do azul do alarme) -->
-    <color name="ac">#FF7FE0F0</color>
-    <color name="ac_line">#FF3FB6CC</color>
-    <color name="ac_tile">#FF16243F</color>
-    <color name="ac_tile_on">#FF173A4A</color>
-    <color name="ac_panel">#FF0F1B31</color>
-    <color name="scrim">#E6050A13</color>
+    <!-- Casa: ar-condicionado -->
+    <color name="ac">#FFC8281F</color>
+    <color name="ac_line">#FFC8281F</color>
+    <color name="ac_tile">#FFF1F0ED</color>
+    <color name="ac_tile_on">#FFF8E2DF</color>
+    <color name="ac_panel">#FFFFFFFF</color>
+    <color name="scrim">#D9C9C7C2</color>
 </resources>

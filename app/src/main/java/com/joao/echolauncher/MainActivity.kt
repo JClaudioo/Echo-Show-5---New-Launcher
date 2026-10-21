@@ -862,10 +862,19 @@ class MainActivity : Activity() {
         data.hours.forEach { h ->
             weatherHours.addView(TextView(this).apply {
                 gravity = Gravity.CENTER
-                textSize = 11f
-                setTextColor(getColor(R.color.weather_text))
-                val color = if (h.rainChance >= 50) "#9CC9F5" else "#B9CFE3"
-                text = android.text.Html.fromHtml("${h.label}<br><b><font color='$color'>${h.rainChance}%</font></b>", android.text.Html.FROM_HTML_MODE_LEGACY)
+                textSize = 12f
+                includeFontPadding = false
+                setLineSpacing(2 * dp(), 1f)
+                setTextColor(getColor(R.color.text_secondary))
+                // Hora em cima; a chance de chuva embaixo, maior, em negrito e em vermelho
+                val pct = "${h.rainChance}%"
+                val sb = android.text.SpannableStringBuilder(h.label).append("\n")
+                val start = sb.length
+                sb.append(pct)
+                sb.setSpan(android.text.style.ForegroundColorSpan(getColor(R.color.accent)), start, sb.length, 0)
+                sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, sb.length, 0)
+                sb.setSpan(android.text.style.RelativeSizeSpan(1.3f), start, sb.length, 0)
+                text = sb
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
         }

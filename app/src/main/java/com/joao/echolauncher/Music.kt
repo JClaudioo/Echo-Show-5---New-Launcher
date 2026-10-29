@@ -55,11 +55,14 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
             clearPc()
             return
         }
-        val art = p["art"].orEmpty()
+        val port = p["port"]?.toIntOrNull() ?: 8766
+        // 3.5.1: a capa vem do próprio PC (/capa?v=código); "art" com link fica de reserva
+        val artv = p["artv"].orEmpty()
+        val art = if (artv.isNotEmpty()) "http://$host:$port/capa?v=$artv" else p["art"].orEmpty()
         pc = PcMusic(
             title = p["title"].orEmpty(), artist = p["artist"].orEmpty(), artUrl = art,
             pos = p["pos"]?.toLongOrNull() ?: 0L, dur = p["dur"]?.toLongOrNull() ?: 0L,
-            playing = p["playing"] == "1", host = host, port = p["port"]?.toIntOrNull() ?: 8766,
+            playing = p["playing"] == "1", host = host, port = port,
             at = SystemClock.elapsedRealtime(),
         )
         if (art != pcArtUrl) {
@@ -91,6 +94,7 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
                 c.readTimeout = 5000
                 c.inputStream.use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
+            if (bmp == null) main.postDelayed({ if (url == pcArtUrl) pcArtUrl = "" }, 4000) // tenta de novo no próximo aviso
             main.post {
                 if (url == pcArtUrl) {
                     pcArt = bmp

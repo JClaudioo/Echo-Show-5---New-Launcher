@@ -151,7 +151,22 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
+                <TextView
+                    android:id="@+id/mpPcHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:drawableStart="@drawable/ic_info"
+                    android:drawablePadding="8dp"
+                    android:drawableTint="@color/music_sec"
+                    android:gravity="center_vertical"
+                    android:text="Controle a música pelo PC"
+                    android:textColor="@color/music_sec"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <LinearLayout
+                    android:id="@+id/mpControls"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -195,6 +210,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/mpVolumeRow"
                     android:layout_width="match_parent"
                     android:layout_height="32dp"
                     android:layout_marginTop="10dp"

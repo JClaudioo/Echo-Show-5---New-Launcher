@@ -633,7 +633,7 @@ class MainActivity : Activity() {
             }
             else -> {
                 title = music.title ?: "Sem título"
-                artist = music.artist ?: ""
+                artist = if (music.fromPc) "${music.artist ?: ""} · do PC" else music.artist ?: ""
             }
         }
         musicSmallTitle.text = title
@@ -663,6 +663,10 @@ class MainActivity : Activity() {
         musicSmallPlay.setImageResource(icon)
         musicBigPlay.setImageResource(icon)
         nightPlay.setImageResource(icon)
+        // 3.6: música do PC se controla no PC: sem play, ícone do PC no lugar da capa
+        val pc = music.fromPc
+        listOf(musicSmallPlay, musicBigPlay, nightPlay).forEach { it.visibility = if (pc) View.INVISIBLE else View.VISIBLE }
+        if (pc) listOf(musicSmallArt, musicBigArt, nightArt).forEach { it.setImageResource(R.drawable.ic_pc) }
 
         applyMode()
         handler.removeCallbacks(progressTick)

@@ -3,7 +3,6 @@ package com.joao.echolauncher
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -13,10 +12,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import kotlin.concurrent.thread
 
 /**
  * Serviço vazio: só existe para o Android liberar o acesso às sessões de mídia
@@ -37,39 +32,27 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
         private set
 
     // ---------------------------------------------------------------- música do PC (3.5)
-    /** Música tocando no PC com o som saindo aqui (Snapcast). A ilha do PC manda os dados. */
+    /** Música tocando no PC com o som saindo aqui (Snapcast). A ilha do PC só informa nome, artista e tempo. */
     class PcMusic(
-        val title: String, val artist: String, val artUrl: String,
-        val pos: Long, val dur: Long, val playing: Boolean,
-        val host: String, val port: Int, val at: Long,
+        val title: String, val artist: String,
+        val pos: Long, val dur: Long, val playing: Boolean, val at: Long,
     )
 
     var pc: PcMusic? = null
         private set
-    private var pcArt: Bitmap? = null
-    private var pcArtUrl: String = ""
 
     /** Recebe o estado do PC (chamado pelo /pc do receptor da Casa). */
-    fun setPc(p: Map<String, String>, host: String) {
+    fun setPc(p: Map<String, String>) {
         if (p["stop"] != null) {
             clearPc()
             return
         }
-        val port = p["port"]?.toIntOrNull() ?: 8766
-        // 3.5.1: a capa vem do próprio PC (/capa?v=código); "art" com link fica de reserva
-        val artv = p["artv"].orEmpty()
-        val art = if (artv.isNotEmpty()) "http://$host:$port/capa?v=$artv" else p["art"].orEmpty()
         pc = PcMusic(
-            title = p["title"].orEmpty(), artist = p["artist"].orEmpty(), artUrl = art,
+            title = p["title"].orEmpty(), artist = p["artist"].orEmpty(),
             pos = p["pos"]?.toLongOrNull() ?: 0L, dur = p["dur"]?.toLongOrNull() ?: 0L,
-            playing = p["playing"] == "1", host = host, port = port,
+            playing = p["playing"] == "1",
             at = SystemClock.elapsedRealtime(),
         )
-        if (art != pcArtUrl) {
-            pcArtUrl = art
-            pcArt = null
-            if (art.startsWith("http")) loadPcArt(art)
-        }
         // Se o PC parar de mandar notícias, o cartão some sozinho depois de 20 s
         main.removeCallbacks(pcExpire)
         main.postDelayed(pcExpire, 21_000)
@@ -81,43 +64,7 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
     fun clearPc() {
         if (pc == null) return
         pc = null
-        pcArt = null
-        pcArtUrl = ""
         onChange()
-    }
-
-    private fun loadPcArt(url: String) {
-        thread(isDaemon = true) {
-            val bmp = runCatching {
-                val c = URL(url).openConnection() as HttpURLConnection
-                c.connectTimeout = 3000
-                c.readTimeout = 5000
-                c.inputStream.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
-            if (bmp == null) main.postDelayed({ if (url == pcArtUrl) pcArtUrl = "" }, 4000) // tenta de novo no próximo aviso
-            main.post {
-                if (url == pcArtUrl) {
-                    pcArt = bmp
-                    onChange()
-                }
-            }
-        }
-    }
-
-    /** Manda um botão para o PC: toggle, next, prev ou voltar (o som volta para o PC). */
-    fun pcCommand(acao: String) {
-        val p = pc ?: return
-        thread(isDaemon = true) {
-            runCatching {
-                val c = URL("http://${p.host}:${p.port}/cmd?acao=${URLEncoder.encode(acao, "UTF-8")}")
-                    .openConnection() as HttpURLConnection
-                c.connectTimeout = 2000
-                c.readTimeout = 3000
-                c.inputStream.use { it.readBytes() }
-                c.disconnect()
-            }
-        }
-        if (acao == "voltar") clearPc()
     }
 
     /** O PC conta como fonte enquanto mandou notícias há pouco (a ilha manda a cada 5 s). */
@@ -233,7 +180,7 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
 
     val art: Bitmap?
         get() {
-            if (fromPc) return pcArt
+            if (fromPc) return null // 3.6: sem capa do PC
             val m = controller?.metadata ?: return null
             return m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART)
@@ -263,10 +210,7 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
         }
 
     fun playPause() {
-        if (fromPc) {
-            pcCommand("toggle")
-            return
-        }
+        if (fromPc) return // 3.6: a música do PC se controla no PC
         val c = controller?.transportControls ?: return
         if (isPlaying) c.pause() else c.play()
     }
@@ -276,10 +220,10 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
     }
 
     fun previous() {
-        if (fromPc) pcCommand("prev") else controller?.transportControls?.skipToPrevious()
+        if (!fromPc) controller?.transportControls?.skipToPrevious()
     }
 
     fun next() {
-        if (fromPc) pcCommand("next") else controller?.transportControls?.skipToNext()
+        if (!fromPc) controller?.transportControls?.skipToNext()
     }
 }

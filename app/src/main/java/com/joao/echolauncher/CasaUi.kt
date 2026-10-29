@@ -208,6 +208,8 @@ class CasaUi(
             musicArt.scaleType = ImageView.ScaleType.CENTER
         }
         musicPlay.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+        musicPlay.visibility = if (music.fromPc) View.INVISIBLE else View.VISIBLE
+        if (music.fromPc) musicArt.setImageResource(R.drawable.ic_pc)
     }
 
     private fun sizeIcon(view: TextView, dp: Int) {

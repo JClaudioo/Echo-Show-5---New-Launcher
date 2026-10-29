@@ -74,7 +74,7 @@ class CasaApi(
             "/ac" -> error = handleAc(p)
             "/music" -> error = handleMusic(p)
             // Música do PC com o som saindo aqui (3.5): capa, nomes, andamento; stop=1 encerra
-            "/pc" -> music.setPc(p, p["_ip"].orEmpty())
+            "/pc" -> music.setPc(p)
             "/timer" -> error = handleTimer(p)
             "/alarm" -> error = handleAlarm(p)
             "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"

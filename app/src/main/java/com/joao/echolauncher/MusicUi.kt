@@ -31,6 +31,10 @@ class MusicUi(
     private val volumeText: TextView = activity.findViewById(R.id.mpVolumeText)
     private val openAppBtn: TextView = activity.findViewById(R.id.mpOpenApp)
     private val fromPcTag: TextView = activity.findViewById(R.id.mpFromPc)
+    private val controls: View = activity.findViewById(R.id.mpControls)
+    private val volumeRow: View = activity.findViewById(R.id.mpVolumeRow)
+    private val pcHint: View = activity.findViewById(R.id.mpPcHint)
+    private val artBg = art.background
 
     private val audio = activity.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -52,13 +56,6 @@ class MusicUi(
         panel.setOnClickListener { close(); onBack = null } // toque fora do cartão: tela inicial
         activity.findViewById<View>(R.id.mpClose).setOnClickListener { back() }
         openAppBtn.setOnClickListener {
-            if (music.fromPc) {
-                // "Voltar pro PC": o som volta para o PC e o cartão fecha
-                music.pcCommand("voltar")
-                close()
-                onBack = null
-                return@setOnClickListener
-            }
             close()
             onBack = null
             openApp()
@@ -119,15 +116,32 @@ class MusicUi(
             onBack = null
             return
         }
+        // 3.6: música do PC = só nome, artista e tempo (sem capa, botões e volume)
         val pc = music.fromPc
         fromPcTag.visibility = if (pc) View.VISIBLE else View.INVISIBLE
-        openAppBtn.text = if (pc) "Voltar pro PC" else "Abrir app"
+        openAppBtn.visibility = if (pc) View.GONE else View.VISIBLE
+        controls.visibility = if (pc) View.GONE else View.VISIBLE
+        volumeRow.visibility = if (pc) View.GONE else View.VISIBLE
+        pcHint.visibility = if (pc) View.VISIBLE else View.GONE
         seek.isEnabled = !pc
+        seek.thumb?.alpha = if (pc) 0 else 255
         title.text = music.title ?: ""
         artist.text = music.artist ?: ""
         val bmp = music.art
-        if (bmp != null) art.setImageBitmap(bmp) else art.setImageResource(R.drawable.ic_music)
-        art.scaleType = if (bmp != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER
+        when {
+            pc -> {
+                art.background = activity.getDrawable(R.drawable.bg_pc_art)
+                art.setImageResource(R.drawable.ic_pc)
+                art.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                art.setPadding(60, 60, 60, 60)
+            }
+            else -> {
+                art.background = artBg
+                art.setPadding(0, 0, 0, 0)
+                if (bmp != null) art.setImageBitmap(bmp) else art.setImageResource(R.drawable.ic_music)
+                art.scaleType = if (bmp != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER
+            }
+        }
         play.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
         updateProgress()
     }

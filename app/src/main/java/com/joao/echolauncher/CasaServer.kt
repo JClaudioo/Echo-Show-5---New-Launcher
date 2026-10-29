@@ -87,7 +87,8 @@ class CasaServer(
                 }
                 val target = requestLine.split(" ").getOrNull(1) ?: "/"
                 val path = target.substringBefore("?")
-                val params = parseQuery(target.substringAfter("?", ""))
+                val params = parseQuery(target.substringAfter("?", "")) +
+                    ("_ip" to (s.inetAddress?.hostAddress ?: ""))
 
                 // Executa na thread principal e espera até 3 s
                 var result: JSONObject? = null

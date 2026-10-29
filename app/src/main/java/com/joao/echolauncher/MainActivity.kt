@@ -279,7 +279,7 @@ class MainActivity : Activity() {
             findViewById<View>(id).setOnClickListener { music.next() }
         }
         musicSmall.setOnClickListener { onMusicCardPressed() }
-        musicBig.setOnClickListener { if (music.controller != null) musicUi.open() else openMusicApp() }
+        musicBig.setOnClickListener { if (music.active) musicUi.open() else openMusicApp() }
 
         // Toque na tela apagada: acorda (de madrugada, só por 20 s sem toques)
         nightRoot.setOnClickListener { wake() }
@@ -617,7 +617,7 @@ class MainActivity : Activity() {
 
     private fun onMusicChanged() {
         val hasPermission = music.hasPermission()
-        val controller = music.controller
+        val active = music.active
         val playing = music.isPlaying
 
         val title: String
@@ -627,7 +627,7 @@ class MainActivity : Activity() {
                 title = "Ativar widget de música"
                 artist = "Toque para permitir o acesso"
             }
-            controller == null -> {
+            !active -> {
                 title = "Nada tocando"
                 artist = "Toque para abrir o YouTube Music"
             }
@@ -680,14 +680,14 @@ class MainActivity : Activity() {
     }
 
     private fun onPlayPressed() {
-        if (music.controller == null) openMusicApp() else music.playPause()
+        if (!music.active) openMusicApp() else music.playPause()
     }
 
     private fun onMusicCardPressed() {
         when {
             !music.hasPermission() ->
                 startSafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "Configurações")
-            music.controller != null -> musicUi.open()
+            music.active -> musicUi.open()
             else -> openMusicApp()
         }
     }

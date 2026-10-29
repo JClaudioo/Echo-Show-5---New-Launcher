@@ -29,6 +29,8 @@ class MusicUi(
     private val play: ImageButton = activity.findViewById(R.id.mpPlay)
     private val volume: SeekBar = activity.findViewById(R.id.mpVolume)
     private val volumeText: TextView = activity.findViewById(R.id.mpVolumeText)
+    private val openAppBtn: TextView = activity.findViewById(R.id.mpOpenApp)
+    private val fromPcTag: TextView = activity.findViewById(R.id.mpFromPc)
 
     private val audio = activity.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -49,7 +51,14 @@ class MusicUi(
     init {
         panel.setOnClickListener { close(); onBack = null } // toque fora do cartão: tela inicial
         activity.findViewById<View>(R.id.mpClose).setOnClickListener { back() }
-        activity.findViewById<View>(R.id.mpOpenApp).setOnClickListener {
+        openAppBtn.setOnClickListener {
+            if (music.fromPc) {
+                // "Voltar pro PC": o som volta para o PC e o cartão fecha
+                music.pcCommand("voltar")
+                close()
+                onBack = null
+                return@setOnClickListener
+            }
             close()
             onBack = null
             openApp()
@@ -105,11 +114,15 @@ class MusicUi(
     /** Chamado quando muda a música ou o estado (tocando/pausado). */
     fun render() {
         if (!isOpen) return
-        if (music.controller == null) {
+        if (!music.active) {
             close()
             onBack = null
             return
         }
+        val pc = music.fromPc
+        fromPcTag.visibility = if (pc) View.VISIBLE else View.INVISIBLE
+        openAppBtn.text = if (pc) "Voltar pro PC" else "Abrir app"
+        seek.isEnabled = !pc
         title.text = music.title ?: ""
         artist.text = music.artist ?: ""
         val bmp = music.art

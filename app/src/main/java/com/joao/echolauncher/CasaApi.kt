@@ -73,6 +73,8 @@ class CasaApi(
             }
             "/ac" -> error = handleAc(p)
             "/music" -> error = handleMusic(p)
+            // Música do PC com o som saindo aqui (3.5): capa, nomes, andamento; stop=1 encerra
+            "/pc" -> music.setPc(p, p["_ip"].orEmpty())
             "/timer" -> error = handleTimer(p)
             "/alarm" -> error = handleAlarm(p)
             "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"
@@ -247,6 +249,7 @@ class CasaApi(
         val controller = music.controller
         val musicJson = JSONObject()
             .put("active", controller != null)
+            .put("fromPc", music.fromPc)
             .put("playing", music.isPlaying)
             .put("title", music.title ?: "")
             .put("artist", music.artist ?: "")

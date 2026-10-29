@@ -73,7 +73,7 @@ class CasaUi(
 
         // Música
         activity.findViewById<View>(R.id.casaMusic).setOnClickListener { openMusicPanel() }
-        musicPlay.setOnClickListener { if (music.controller == null) openMusicApp() else music.playPause() }
+        musicPlay.setOnClickListener { if (!music.active) openMusicApp() else music.playPause() }
         activity.findViewById<View>(R.id.casaMusicPrev).setOnClickListener { music.previous() }
         activity.findViewById<View>(R.id.casaMusicNext).setOnClickListener { music.next() }
         activity.findViewById<View>(R.id.casaPlayEcho).setOnClickListener { }
@@ -115,7 +115,7 @@ class CasaUi(
     }
 
     private fun openMusicPanel() {
-        if (music.controller == null) {
+        if (!music.active) {
             openMusicApp()
             return
         }
@@ -169,7 +169,7 @@ class CasaUi(
 
         // Atalho: pílula da música
         pillMusic.text = if (music.isPlaying) "No Echo" else "Música"
-        pillMusic.alpha = if (music.controller != null) 1f else 0.6f
+        pillMusic.alpha = if (music.active) 1f else 0.6f
 
         // Cartão: título com a temperatura do quarto
         title.text = if (s.room != null) "Casa  ·  Quarto ${s.room} °C" else "Casa"
@@ -193,9 +193,9 @@ class CasaUi(
     }
 
     private fun renderMusic() {
-        val controller = music.controller
-        musicTitle.text = if (controller == null) "Nada tocando" else music.title ?: "Sem título"
-        musicArtist.text = if (controller == null) "Toque para abrir o app" else music.artist ?: ""
+        val active = music.active
+        musicTitle.text = if (!active) "Nada tocando" else music.title ?: "Sem título"
+        musicArtist.text = if (!active) "Toque para abrir o app" else if (music.fromPc) "${music.artist ?: ""} · do PC" else music.artist ?: ""
         val art = music.art
         if (art != null) {
             musicArt.setImageBitmap(art)

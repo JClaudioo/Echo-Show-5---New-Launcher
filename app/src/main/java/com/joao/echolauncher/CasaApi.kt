@@ -250,6 +250,8 @@ class CasaApi(
         val musicJson = JSONObject()
             .put("active", controller != null)
             .put("fromPc", music.fromPc)
+            // 3.8.1: nome do celular que toca pelo Bluetooth (a ilha do PC mostra "do S24+ de João")
+            .put("source", if (music.fromPhone) music.phoneName.orEmpty() else "")
             .put("playing", music.isPlaying)
             .put("title", music.title ?: "")
             .put("artist", music.artist ?: "")

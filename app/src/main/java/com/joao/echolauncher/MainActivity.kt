@@ -634,7 +634,7 @@ class MainActivity : Activity() {
             else -> {
                 title = music.title ?: "Sem título"
                 artist = when {
-                    music.fromPc -> "${music.artist ?: ""} · do PC"
+                    music.fromPc || music.fromBtPc -> "${music.artist ?: ""} · do PC"
                     music.fromPhone -> "${music.artist ?: ""} · do celular"
                     else -> music.artist ?: ""
                 }
@@ -675,8 +675,9 @@ class MainActivity : Activity() {
         (musicBigPlay.parent as View).visibility = if (pc) View.GONE else View.VISIBLE
         // 3.7: celular pelo Bluetooth: mesmo bloco preto, com o ícone de música (botões continuam)
         val phone = music.fromPhone
+        val btPc = music.fromBtPc
         listOf(musicSmallArt, musicBigArt).forEach { iv ->
-            if (pc || phone) {
+            if (pc || phone || btPc) {
                 iv.background = getDrawable(R.drawable.bg_pc_art)
                 iv.setImageResource(if (phone) R.drawable.ic_music_tile else R.drawable.ic_pc)
                 iv.imageTintList = null
@@ -688,7 +689,9 @@ class MainActivity : Activity() {
                 iv.setPadding(0, 0, 0, 0)
             }
         }
-        if (pc) nightArt.setImageResource(R.drawable.ic_pc)
+        if (pc || btPc) {
+            nightArt.setImageResource(R.drawable.ic_pc) // vermelho da noite
+        }
         if (phone) {
             nightArt.setImageResource(R.drawable.ic_music_tile)
             nightArt.imageTintList = null

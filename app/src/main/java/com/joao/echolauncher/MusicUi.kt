@@ -121,9 +121,10 @@ class MusicUi(
         }
         // 3.6: música do PC = só nome, artista e tempo (sem capa, botões e volume)
         // 3.7: música do celular (Bluetooth) = mesmo bloco, com o ícone de música e com os botões
-        val pc = music.fromPc
+        val pc = music.fromPc           // PC pela rede (Snapcast): sem botões
+        val btPc = music.fromBtPc       // 3.8: PC pelo Bluetooth: com botões
         val phone = music.fromPhone
-        val remote = pc || phone
+        val remote = pc || btPc || phone
         fromPcTag.visibility = if (remote) View.VISIBLE else View.INVISIBLE
         fromPcTag.text = if (phone) "DO CELULAR" else "VEM DO PC"
         val dev = if (phone) music.phoneName else null
@@ -144,7 +145,7 @@ class MusicUi(
         pcBars.playing = remote && music.isPlaying
         // Como no desenho: nome maior, em até 2 linhas
         title.maxLines = if (remote) 2 else 1
-        title.textSize = if (pc) 30f else if (phone) 28f else 24f
+        title.textSize = if (pc) 30f else if (remote) 28f else 24f
         artist.textSize = if (remote) 18f else 16f
         if (!remote) {
             if (bmp != null) art.setImageBitmap(bmp) else art.setImageResource(R.drawable.ic_music)

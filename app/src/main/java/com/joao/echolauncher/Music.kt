@@ -79,17 +79,31 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
             return p.playing || !localPlaying
         }
 
-    /** 3.7: música do celular tocando aqui pelo Bluetooth (a sessão é do app do Bluetooth). */
-    val fromPhone: Boolean
+    /** 3.7: música tocando aqui pelo Bluetooth (a sessão é do app do Bluetooth). */
+    private val fromBt: Boolean
         get() = !fromPc && controller?.packageName == "com.android.bluetooth"
 
-    /** Nome do celular conectado ("S24+ de João"), ou null se não der para saber. */
-    val phoneName: String?
+    /** Aparelho conectado pelo Bluetooth (o celular ou o PC). */
+    private val btSource: android.bluetooth.BluetoothDevice?
         get() = runCatching {
             val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter() ?: return null
             val isConn = android.bluetooth.BluetoothDevice::class.java.getMethod("isConnected")
-            adapter.bondedDevices.firstOrNull { isConn.invoke(it) == true }?.name
+            adapter.bondedDevices.firstOrNull { isConn.invoke(it) == true }
         }.getOrNull()
+
+    /** 3.8: o PC também toca pelo Bluetooth; é reconhecido pelo tipo do aparelho (computador). */
+    private val btIsPc: Boolean
+        get() = btSource?.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER
+
+    /** Música do celular pelo Bluetooth. */
+    val fromPhone: Boolean get() = fromBt && !btIsPc
+
+    /** Música do PC pelo Bluetooth (com botões). */
+    val fromBtPc: Boolean get() = fromBt && btIsPc
+
+    /** Nome do celular conectado ("S24+ de João"), ou null se não der para saber. */
+    val phoneName: String?
+        get() = btSource?.name
 
     /** Há música para mostrar (deste aparelho ou do PC). */
     val active: Boolean get() = fromPc || controller != null

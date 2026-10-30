@@ -633,7 +633,11 @@ class MainActivity : Activity() {
             }
             else -> {
                 title = music.title ?: "Sem título"
-                artist = if (music.fromPc) "${music.artist ?: ""} · do PC" else music.artist ?: ""
+                artist = when {
+                    music.fromPc -> "${music.artist ?: ""} · do PC"
+                    music.fromPhone -> "${music.artist ?: ""} · do celular"
+                    else -> music.artist ?: ""
+                }
             }
         }
         musicSmallTitle.text = title
@@ -663,10 +667,32 @@ class MainActivity : Activity() {
         musicSmallPlay.setImageResource(icon)
         musicBigPlay.setImageResource(icon)
         nightPlay.setImageResource(icon)
-        // 3.6: música do PC se controla no PC: sem play, ícone do PC no lugar da capa
+        // 3.6.1: música do PC igual ao cartão: bloco preto com o PC, sem botões
         val pc = music.fromPc
-        listOf(musicSmallPlay, musicBigPlay, nightPlay).forEach { it.visibility = if (pc) View.INVISIBLE else View.VISIBLE }
-        if (pc) listOf(musicSmallArt, musicBigArt, nightArt).forEach { it.setImageResource(R.drawable.ic_pc) }
+        val btnVis = if (pc) View.INVISIBLE else View.VISIBLE
+        listOf(R.id.musicSmallPrev, R.id.musicSmallPlay, R.id.musicSmallNext,
+            R.id.nightPrev, R.id.nightPlay, R.id.nightNext).forEach { findViewById<View>(it).visibility = btnVis }
+        (musicBigPlay.parent as View).visibility = if (pc) View.GONE else View.VISIBLE
+        // 3.7: celular pelo Bluetooth: mesmo bloco preto, com o ícone de música (botões continuam)
+        val phone = music.fromPhone
+        listOf(musicSmallArt, musicBigArt).forEach { iv ->
+            if (pc || phone) {
+                iv.background = getDrawable(R.drawable.bg_pc_art)
+                iv.setImageResource(if (phone) R.drawable.ic_music_tile else R.drawable.ic_pc)
+                iv.imageTintList = null
+                iv.scaleType = ImageView.ScaleType.FIT_CENTER
+                val pad = (iv.width * 0.28f).toInt().coerceAtLeast(16)
+                iv.setPadding(pad, pad, pad, pad)
+            } else {
+                iv.background = getDrawable(R.drawable.bg_album)
+                iv.setPadding(0, 0, 0, 0)
+            }
+        }
+        if (pc) nightArt.setImageResource(R.drawable.ic_pc)
+        if (phone) {
+            nightArt.setImageResource(R.drawable.ic_music_tile)
+            nightArt.imageTintList = null
+        }
 
         applyMode()
         handler.removeCallbacks(progressTick)

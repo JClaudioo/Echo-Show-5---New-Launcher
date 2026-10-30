@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Música do celular (Bluetooth): quadrado vermelho com a nota branca -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#C8281F"
+        android:pathData="M5,0h14a5,5 0,0 1,5 5v14a5,5 0,0 1,-5 5H5a5,5 0,0 1,-5 -5V5a5,5 0,0 1,5 -5z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M9.6,7.4l7.6,-1.7c0.4,-0.1 0.8,0.2 0.8,0.6v9.9a2.4,1.9 0,1 1,-1.2 -1.6V9.4l-5.6,1.3v6.8a2.4,1.9 0,1 1,-1.2 -1.6V8c0,-0.3 0.2,-0.5 0.6,-0.6z" />
+</vector>

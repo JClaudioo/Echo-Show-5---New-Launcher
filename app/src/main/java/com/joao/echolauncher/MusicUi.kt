@@ -34,7 +34,10 @@ class MusicUi(
     private val controls: View = activity.findViewById(R.id.mpControls)
     private val volumeRow: View = activity.findViewById(R.id.mpVolumeRow)
     private val pcHint: View = activity.findViewById(R.id.mpPcHint)
-    private val artBg = art.background
+    private val pcArt: View = activity.findViewById(R.id.mpPcArt)
+    private val pcBars: PcBars = activity.findViewById(R.id.mpPcBars)
+    private val pcIcon: ImageView = activity.findViewById(R.id.mpPcIcon)
+    private val deviceText: TextView = activity.findViewById(R.id.mpDevice)
 
     private val audio = activity.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -117,30 +120,35 @@ class MusicUi(
             return
         }
         // 3.6: música do PC = só nome, artista e tempo (sem capa, botões e volume)
+        // 3.7: música do celular (Bluetooth) = mesmo bloco, com o ícone de música e com os botões
         val pc = music.fromPc
-        fromPcTag.visibility = if (pc) View.VISIBLE else View.INVISIBLE
-        openAppBtn.visibility = if (pc) View.GONE else View.VISIBLE
+        val phone = music.fromPhone
+        val remote = pc || phone
+        fromPcTag.visibility = if (remote) View.VISIBLE else View.INVISIBLE
+        fromPcTag.text = if (phone) "DO CELULAR" else "VEM DO PC"
+        val dev = if (phone) music.phoneName else null
+        deviceText.text = dev ?: ""
+        deviceText.visibility = if (dev != null) View.VISIBLE else View.GONE
+        openAppBtn.visibility = if (remote) View.GONE else View.VISIBLE
         controls.visibility = if (pc) View.GONE else View.VISIBLE
-        volumeRow.visibility = if (pc) View.GONE else View.VISIBLE
+        volumeRow.visibility = if (remote) View.GONE else View.VISIBLE
         pcHint.visibility = if (pc) View.VISIBLE else View.GONE
-        seek.isEnabled = !pc
-        seek.thumb?.alpha = if (pc) 0 else 255
+        seek.isEnabled = !remote
+        seek.thumb?.alpha = if (remote) 0 else 255
         title.text = music.title ?: ""
         artist.text = music.artist ?: ""
         val bmp = music.art
-        when {
-            pc -> {
-                art.background = activity.getDrawable(R.drawable.bg_pc_art)
-                art.setImageResource(R.drawable.ic_pc)
-                art.scaleType = ImageView.ScaleType.CENTER_INSIDE
-                art.setPadding(60, 60, 60, 60)
-            }
-            else -> {
-                art.background = artBg
-                art.setPadding(0, 0, 0, 0)
-                if (bmp != null) art.setImageBitmap(bmp) else art.setImageResource(R.drawable.ic_music)
-                art.scaleType = if (bmp != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER
-            }
+        pcArt.visibility = if (remote) View.VISIBLE else View.GONE
+        art.visibility = if (remote) View.INVISIBLE else View.VISIBLE
+        pcIcon.setImageResource(if (phone) R.drawable.ic_music_tile else R.drawable.ic_pc)
+        pcBars.playing = remote && music.isPlaying
+        // Como no desenho: nome maior, em até 2 linhas
+        title.maxLines = if (remote) 2 else 1
+        title.textSize = if (pc) 30f else if (phone) 28f else 24f
+        artist.textSize = if (remote) 18f else 16f
+        if (!remote) {
+            if (bmp != null) art.setImageBitmap(bmp) else art.setImageResource(R.drawable.ic_music)
+            art.scaleType = if (bmp != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER
         }
         play.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
         updateProgress()

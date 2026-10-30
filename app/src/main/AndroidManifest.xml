@@ -3,6 +3,7 @@
 
     <!-- Clima (Open-Meteo) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
     <!-- Liberada pelo adb: volta à tela inicial se o Metrolist precisar ser aberto para tocar -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Alarmes -->

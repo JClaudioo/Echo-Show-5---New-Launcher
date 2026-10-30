@@ -79,6 +79,18 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
             return p.playing || !localPlaying
         }
 
+    /** 3.7: música do celular tocando aqui pelo Bluetooth (a sessão é do app do Bluetooth). */
+    val fromPhone: Boolean
+        get() = !fromPc && controller?.packageName == "com.android.bluetooth"
+
+    /** Nome do celular conectado ("S24+ de João"), ou null se não der para saber. */
+    val phoneName: String?
+        get() = runCatching {
+            val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter() ?: return null
+            val isConn = android.bluetooth.BluetoothDevice::class.java.getMethod("isConnected")
+            adapter.bondedDevices.firstOrNull { isConn.invoke(it) == true }?.name
+        }.getOrNull()
+
     /** Há música para mostrar (deste aparelho ou do PC). */
     val active: Boolean get() = fromPc || controller != null
 

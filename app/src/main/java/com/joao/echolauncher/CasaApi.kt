@@ -1,7 +1,6 @@
 package com.joao.echolauncher
 
 import android.app.Activity
-import android.content.Intent
 import android.media.AudioManager
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,11 +15,7 @@ import org.json.JSONObject
  *   /ac?sleep=toggle  /ac?turbo=toggle
  *   /music?cmd=play|pause|toggle|next|prev
  *   /music?vol=40                   volume da música (0 a 100)
- *   /music?play_url=LINK            música: toca a versão exata e inicia o rádio dela
- *                                   playlist/álbum: toca a lista (&shuffle=1|0; padrão: álbum em ordem, playlist aleatória)
- *                                   (opcionais: &title=...&artist=...; o andamento sai em music.request)
- *   /music?play_song=1&id=CÓDIGO&title=...&artist=...&album=...&pos=MS
- *                                   passa a música do celular para o Echo (código opcional; continua do ponto pos)
+ *   (3.9: "Tocar no Echo" pelo Metrolist saiu; o celular toca no Echo pelo Bluetooth)
  *   /ac?off=next|none|60|04:00      desligar o ar sozinho (3.2)
  *   /timer?start=10 | add=1 | cmd=pause|resume|toggle|cancel   timer do Echo (3.2)
  *   /scene?name=sleep|off|night|wake|night_toggle   cenas Dormir, Desligar tudo, apagar/acender a tela
@@ -48,7 +43,6 @@ class CasaApi(
     private val pairing = CasaPairing(activity)
     private val ac get() = acUi.ac
     private val audio = activity.getSystemService(AudioManager::class.java)
-    private val player = MetrolistPlayer(activity, music, ::backHome)
     private val version: String = runCatching {
         activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
     }.getOrNull() ?: ""
@@ -73,8 +67,6 @@ class CasaApi(
             }
             "/ac" -> error = handleAc(p)
             "/music" -> error = handleMusic(p)
-            // Música do PC com o som saindo aqui (3.5): capa, nomes, andamento; stop=1 encerra
-            "/pc" -> music.setPc(p)
             "/timer" -> error = handleTimer(p)
             "/alarm" -> error = handleAlarm(p)
             "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"
@@ -200,18 +192,9 @@ class CasaApi(
             val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, (pct.coerceIn(0, 100) * max + 50) / 100, 0)
         }
-        // Passar do celular para o Echo (3.1.4): a música que tocava no celular, do mesmo ponto
-        if (p["play_song"] != null) {
-            return player.playSong(
-                p["id"], p["title"].orEmpty(), p["artist"].orEmpty(), p["album"].orEmpty(),
-                p["pos"]?.toLongOrNull() ?: 0L,
-            )
-        }
-        // Tocar no Echo (3.1.3): link do YouTube Music compartilhado no celular
-        (p["play_url"] ?: p["play_id"])?.let { link ->
-            val shuffle = when (p["shuffle"]) { "1", "on", "true" -> true; "0", "off", "false" -> false; else -> null }
-            return player.playLink(link, p["title"], p["artist"], shuffle)
-        }
+        // 3.9: o Metrolist saiu; música no Echo agora é o celular pelo Bluetooth
+        if (p["play_song"] != null || p["play_url"] != null || p["play_id"] != null)
+            return "conecte o celular ao Echo pelo Bluetooth"
         when (p["cmd"]) {
             null -> {}
             "play" -> if (!music.isPlaying) music.playPause()
@@ -222,13 +205,6 @@ class CasaApi(
             else -> return "comando desconhecido"
         }
         return null
-    }
-
-    /** Traz a tela inicial de volta (precisa da permissão SYSTEM_ALERT_WINDOW liberada pelo adb). */
-    private fun backHome() {
-        val home = Intent(activity, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-        runCatching { activity.startActivity(home) }
     }
 
     private fun status(): JSONObject {
@@ -249,7 +225,6 @@ class CasaApi(
         val controller = music.controller
         val musicJson = JSONObject()
             .put("active", controller != null)
-            .put("fromPc", music.fromPc)
             // 3.8.1: nome do celular que toca pelo Bluetooth (a ilha do PC mostra "do S24+ de João")
             .put("source", if (music.fromPhone) music.phoneName.orEmpty() else "")
             .put("playing", music.isPlaying)
@@ -259,7 +234,7 @@ class CasaApi(
             .put("id", music.mediaId ?: "")
             .put("position", music.position)
             .put("duration", music.duration)
-            .put("request", player.request)
+            .put("request", JSONObject().put("state", "idle")) // compatível com o S24 antigo
 
         val left = TimerStore.remaining(activity)
         val timerJson = JSONObject()

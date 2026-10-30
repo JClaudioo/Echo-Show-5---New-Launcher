@@ -31,12 +31,9 @@ class MusicUi(
     private val volumeText: TextView = activity.findViewById(R.id.mpVolumeText)
     private val openAppBtn: TextView = activity.findViewById(R.id.mpOpenApp)
     private val fromPcTag: TextView = activity.findViewById(R.id.mpFromPc)
-    private val controls: View = activity.findViewById(R.id.mpControls)
     private val volumeRow: View = activity.findViewById(R.id.mpVolumeRow)
-    private val pcHint: View = activity.findViewById(R.id.mpPcHint)
     private val pcArt: View = activity.findViewById(R.id.mpPcArt)
     private val pcBars: PcBars = activity.findViewById(R.id.mpPcBars)
-    private val pcIcon: ImageView = activity.findViewById(R.id.mpPcIcon)
     private val deviceText: TextView = activity.findViewById(R.id.mpDevice)
 
     private val audio = activity.getSystemService(AudioManager::class.java)
@@ -119,21 +116,14 @@ class MusicUi(
             onBack = null
             return
         }
-        // 3.6: música do PC = só nome, artista e tempo (sem capa, botões e volume)
-        // 3.7: música do celular (Bluetooth) = mesmo bloco, com o ícone de música e com os botões
-        val pc = music.fromPc           // PC pela rede (Snapcast): sem botões
-        val btPc = music.fromBtPc       // 3.8: PC pelo Bluetooth: com botões
-        val phone = music.fromPhone
-        val remote = pc || btPc || phone
+        // 3.7: música do celular (Bluetooth) = bloco preto com o ícone de música, com os botões
+        val remote = music.fromPhone
         fromPcTag.visibility = if (remote) View.VISIBLE else View.INVISIBLE
-        fromPcTag.text = if (phone) "DO CELULAR" else "VEM DO PC"
-        val dev = if (phone) music.phoneName else null
+        val dev = if (remote) music.phoneName else null
         deviceText.text = dev ?: ""
         deviceText.visibility = if (dev != null) View.VISIBLE else View.GONE
         openAppBtn.visibility = if (remote) View.GONE else View.VISIBLE
-        controls.visibility = if (pc) View.GONE else View.VISIBLE
         volumeRow.visibility = if (remote) View.GONE else View.VISIBLE
-        pcHint.visibility = if (pc) View.VISIBLE else View.GONE
         seek.isEnabled = !remote
         seek.thumb?.alpha = if (remote) 0 else 255
         title.text = music.title ?: ""
@@ -141,11 +131,10 @@ class MusicUi(
         val bmp = music.art
         pcArt.visibility = if (remote) View.VISIBLE else View.GONE
         art.visibility = if (remote) View.INVISIBLE else View.VISIBLE
-        pcIcon.setImageResource(if (phone) R.drawable.ic_music_tile else R.drawable.ic_pc)
         pcBars.playing = remote && music.isPlaying
         // Como no desenho: nome maior, em até 2 linhas
         title.maxLines = if (remote) 2 else 1
-        title.textSize = if (pc) 30f else if (remote) 28f else 24f
+        title.textSize = if (remote) 28f else 24f
         artist.textSize = if (remote) 18f else 16f
         if (!remote) {
             if (bmp != null) art.setImageBitmap(bmp) else art.setImageResource(R.drawable.ic_music)

@@ -629,12 +629,11 @@ class MainActivity : Activity() {
             }
             !active -> {
                 title = "Nada tocando"
-                artist = "Toque para abrir o YouTube Music"
+                artist = "Conecte o celular pelo Bluetooth"
             }
             else -> {
                 title = music.title ?: "Sem título"
                 artist = when {
-                    music.fromPc || music.fromBtPc -> "${music.artist ?: ""} · do PC"
                     music.fromPhone -> "${music.artist ?: ""} · do celular"
                     else -> music.artist ?: ""
                 }
@@ -667,19 +666,12 @@ class MainActivity : Activity() {
         musicSmallPlay.setImageResource(icon)
         musicBigPlay.setImageResource(icon)
         nightPlay.setImageResource(icon)
-        // 3.6.1: música do PC igual ao cartão: bloco preto com o PC, sem botões
-        val pc = music.fromPc
-        val btnVis = if (pc) View.INVISIBLE else View.VISIBLE
-        listOf(R.id.musicSmallPrev, R.id.musicSmallPlay, R.id.musicSmallNext,
-            R.id.nightPrev, R.id.nightPlay, R.id.nightNext).forEach { findViewById<View>(it).visibility = btnVis }
-        (musicBigPlay.parent as View).visibility = if (pc) View.GONE else View.VISIBLE
-        // 3.7: celular pelo Bluetooth: mesmo bloco preto, com o ícone de música (botões continuam)
+        // 3.7: celular pelo Bluetooth: bloco preto com o ícone de música (botões continuam)
         val phone = music.fromPhone
-        val btPc = music.fromBtPc
         listOf(musicSmallArt, musicBigArt).forEach { iv ->
-            if (pc || phone || btPc) {
+            if (phone) {
                 iv.background = getDrawable(R.drawable.bg_pc_art)
-                iv.setImageResource(if (phone) R.drawable.ic_music_tile else R.drawable.ic_pc)
+                iv.setImageResource(R.drawable.ic_music_tile)
                 iv.imageTintList = null
                 iv.scaleType = ImageView.ScaleType.FIT_CENTER
                 val pad = (iv.width * 0.28f).toInt().coerceAtLeast(16)
@@ -688,9 +680,6 @@ class MainActivity : Activity() {
                 iv.background = getDrawable(R.drawable.bg_album)
                 iv.setPadding(0, 0, 0, 0)
             }
-        }
-        if (pc || btPc) {
-            nightArt.setImageResource(R.drawable.ic_pc) // vermelho da noite
         }
         if (phone) {
             nightArt.setImageResource(R.drawable.ic_music_tile)
@@ -725,21 +714,14 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Abre o app que está tocando ou, se não houver, o Metrolist. */
+    /**
+     * 3.9: sem música, abre o Bluetooth (para conectar o celular); com outro app tocando, abre esse app.
+     */
     private fun openMusicApp() {
-        val pkg = music.controller?.packageName ?: findMusicPackage()
+        val pkg = music.controller?.packageName?.takeIf { it != "com.android.bluetooth" }
         val intent = pkg?.let { packageManager.getLaunchIntentForPackage(it) }
         if (intent != null) startSafely(intent, "o player")
-        else startActivity(Intent(this, AppsActivity::class.java))
-    }
-
-    private fun findMusicPackage(): String? {
-        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val apps = packageManager.queryIntentActivities(launcher, 0)
-        return apps.firstOrNull { it.activityInfo.packageName.contains("metrolist", ignoreCase = true) }
-            ?.activityInfo?.packageName
-            ?: apps.firstOrNull { it.loadLabel(packageManager).toString().contains("music", ignoreCase = true) }
-                ?.activityInfo?.packageName
+        else startSafely(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), "o Bluetooth")
     }
 
     // ------------------------------------------------------------------ alarmes

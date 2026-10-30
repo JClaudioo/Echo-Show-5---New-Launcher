@@ -33,7 +33,7 @@
                 android:contentDescription="@string/album_art"
                 android:scaleType="centerCrop" />
 
-            <!-- 3.6.1: música do PC = bloco preto com o PC e as barrinhas -->
+            <!-- 3.7: música do celular (Bluetooth) = bloco preto com a nota e as barrinhas -->
             <LinearLayout
                 android:id="@+id/mpPcArt"
                 android:layout_width="match_parent"
@@ -44,11 +44,10 @@
                 android:visibility="gone">
 
                 <ImageView
-                    android:id="@+id/mpPcIcon"
                     android:layout_width="88dp"
                     android:layout_height="88dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_pc" />
+                    android:src="@drawable/ic_music_tile" />
 
                 <com.joao.echolauncher.PcBars
                     android:id="@+id/mpPcBars"
@@ -80,7 +79,7 @@
                     android:letterSpacing="0.08"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
-                    android:text="VEM DO PC"
+                    android:text="DO CELULAR"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -189,19 +188,6 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/mpPcHint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:drawableStart="@drawable/ic_info"
-                    android:drawablePadding="8dp"
-                    android:drawableTint="@color/music_sec"
-                    android:gravity="center_vertical"
-                    android:text="Controle a música pelo PC"
-                    android:textColor="@color/music_sec"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/mpControls"

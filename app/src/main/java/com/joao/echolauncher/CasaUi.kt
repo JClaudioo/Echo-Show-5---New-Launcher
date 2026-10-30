@@ -195,7 +195,7 @@ class CasaUi(
     private fun renderMusic() {
         val active = music.active
         musicTitle.text = if (!active) "Nada tocando" else music.title ?: "Sem título"
-        musicArtist.text = if (!active) "Toque para abrir o app" else if (music.fromPc || music.fromBtPc) "${music.artist ?: ""} · do PC" else if (music.fromPhone) "${music.artist ?: ""} · do celular" else music.artist ?: ""
+        musicArtist.text = if (!active) "Conecte o celular pelo Bluetooth" else if (music.fromPhone) "${music.artist ?: ""} · do celular" else music.artist ?: ""
         val art = music.art
         if (art != null) {
             musicArt.setImageBitmap(art)
@@ -208,10 +208,6 @@ class CasaUi(
             musicArt.scaleType = ImageView.ScaleType.CENTER
         }
         musicPlay.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
-        musicPlay.visibility = if (music.fromPc) View.INVISIBLE else View.VISIBLE
-        if (music.fromPc || music.fromBtPc) {
-            musicArt.setImageResource(R.drawable.ic_pc) // fica com a cor cinza do ícone
-        }
         if (music.fromPhone) {
             musicArt.setImageResource(R.drawable.ic_music_tile)
             musicArt.imageTintList = null

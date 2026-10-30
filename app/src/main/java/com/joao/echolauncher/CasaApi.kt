@@ -15,6 +15,7 @@ import org.json.JSONObject
  *   /ac?sleep=toggle  /ac?turbo=toggle
  *   /music?cmd=play|pause|toggle|next|prev
  *   /music?vol=40                   volume da música (0 a 100)
+ *   /bt?cmd=connect                 o Echo conecta no celular pelo Bluetooth (3.10)
  *   (3.9: "Tocar no Echo" pelo Metrolist saiu; o celular toca no Echo pelo Bluetooth)
  *   /ac?off=next|none|60|04:00      desligar o ar sozinho (3.2)
  *   /timer?start=10 | add=1 | cmd=pause|resume|toggle|cancel   timer do Echo (3.2)
@@ -67,6 +68,8 @@ class CasaApi(
             }
             "/ac" -> error = handleAc(p)
             "/music" -> error = handleMusic(p)
+            // 3.10: botão "Conectar" do S24: o Echo conecta no celular pelo Bluetooth
+            "/bt" -> if (p["cmd"] == "connect") BtConnect.connect(activity) else error = "comando desconhecido"
             "/timer" -> error = handleTimer(p)
             "/alarm" -> error = handleAlarm(p)
             "/pair" -> if (p["cmd"] == "forget_all") pairing.forgetAll() else error = "comando desconhecido"
@@ -254,6 +257,10 @@ class CasaApi(
             .put("version", version)
             .put("ac", acJson)
             .put("music", musicJson)
+            .put("bt", JSONObject()
+                .put("connected", music.phoneName != null)
+                .put("device", music.phoneName ?: "")
+                .put("last", BtConnect.last))
             .put("timer", timerJson)
             .put("night", isNight())
             .put("alarms", JSONArray().apply {

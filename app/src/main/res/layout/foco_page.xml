@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foco do estudo (4.0): aparece sozinho quando um bloco começa no planner (ou pelo Deck / pela ilha). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/focoPage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="true"
+    android:visibility="gone">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#D9F1EFEB" />
+
+    <ImageButton
+        android:id="@+id/focoClose"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/e4_glass_round"
+        android:contentDescription="Fechar (o foco continua)"
+        android:padding="13dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/e4_back" />
+
+    <!-- Anel com o tempo -->
+    <FrameLayout
+        android:layout_width="330dp"
+        android:layout_height="330dp"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="56dp">
+
+        <com.joao.echolauncher.TimerRingView
+            android:id="@+id/focoRing"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/focoRingLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-condensed"
+                android:letterSpacing="0.12"
+                android:text="FALTAM"
+                android:textColor="@color/e4_muted"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/focoTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.03"
+                android:text="00:00"
+                android:textColor="@color/e4_ink"
+                android:textSize="78sp" />
+
+            <TextView
+                android:id="@+id/focoOf"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/e4_muted"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Direita: o que está estudando, botões e avisos -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="420dp"
+        android:layout_marginEnd="32dp"
+        android:orientation="vertical"
+        android:paddingTop="52dp"
+        android:paddingBottom="26dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:background="@drawable/e4_dot_red" />
+
+            <TextView
+                android:id="@+id/focoLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-condensed"
+                android:letterSpacing="0.12"
+                android:text="ESTUDANDO AGORA"
+                android:textColor="@color/e4_red_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/focoTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/e4_ink"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/focoSub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:maxLines="1"
+            android:textColor="@color/e4_soft"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/focoPause"
+                style="@style/E4Big"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/e4_pill_dark"
+                android:drawableStart="@drawable/e4_pause"
+                android:drawableTint="@color/e4_night"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Pausar"
+                android:textColor="@color/e4_night" />
+
+            <TextView
+                android:id="@+id/focoMore"
+                style="@style/E4Big"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:background="@drawable/e4_glass"
+                android:drawableStart="@drawable/e4_plus5"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="+5 min"
+                android:textColor="@color/e4_ink" />
+
+            <TextView
+                android:id="@+id/focoDone"
+                style="@style/E4Big"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:background="@drawable/e4_pill_red"
+                android:drawableStart="@drawable/e4_check"
+                android:drawableTint="#FFFFFFFF"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Concluir"
+                android:textColor="#FFFFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/focoDnd"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/e4_glass"
+                android:drawableStart="@drawable/e4_moon"
+                android:drawablePadding="7dp"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="PC em Não perturbe"
+                android:textColor="@color/e4_soft"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/focoMusic"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/e4_glass"
+                android:drawableStart="@drawable/e4_music"
+                android:drawablePadding="7dp"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxWidth="260dp"
+                android:maxLines="1"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textColor="@color/e4_soft"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

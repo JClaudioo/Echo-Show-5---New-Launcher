@@ -5,8 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -15,15 +13,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.transition.TransitionManager
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -34,42 +29,39 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.log10
 
+/**
+ * Tela inicial do Echo (4.0, modelo 4): relógio, clima e música à esquerda; Casa e PC à direita;
+ * barra de vidro embaixo. Deslizar para o lado abre o Deck do PC; o foco do estudo aparece sozinho.
+ */
 class MainActivity : Activity() {
 
     private val ptBR = Locale("pt", "BR")
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var music: MusicWatcher
 
-    // Raízes
+    // Raízes e painéis
     private lateinit var dayRoot: ViewGroup
+    private lateinit var homePage: View
     private lateinit var nightRoot: View
     private lateinit var acUi: AcUi
     private lateinit var musicUi: MusicUi
     private lateinit var casaUi: CasaUi
+    private lateinit var timerUi: TimerUi
+    private lateinit var deckUi: DeckUi
+    private lateinit var pc: PcDeck
     private lateinit var casaServer: CasaServer
     private lateinit var peekPill: TextView
     private lateinit var swipeHint: View
-    private lateinit var smallAlarmBtn: View
-    private lateinit var smallTimerBtn: View
-    private lateinit var smallTimerIcon: View
-    private lateinit var smallTimerRing: TimerRingView
 
-    // Relógio grande / pequeno
-    private lateinit var clockBig: View
-    private lateinit var alarmChipText: TextView
-    private lateinit var alarmChip: View
-    private lateinit var alarmChipIcon: ImageView
-    private lateinit var timerChipText: TextView
-    private lateinit var timerChip: View
-    private lateinit var timerChipIcon: View
-    private lateinit var timerChipRing: TimerRingView
-    private lateinit var timerUi: TimerUi
-    private lateinit var clockSmall: View
-    private lateinit var clockSmallAlarm: TextView
+    // Relógio e clima
+    private lateinit var clockTime: TextView
+    private lateinit var clockDate: TextView
+    private lateinit var weatherIcon: ImageView
+    private lateinit var weatherTemp: TextView
+    private lateinit var weatherSummary: TextView
 
     // Música
     private lateinit var musicBig: View
-    private lateinit var musicSmall: View
     private lateinit var musicBigArt: ImageView
     private lateinit var musicBigTitle: TextView
     private lateinit var musicBigArtist: TextView
@@ -77,28 +69,18 @@ class MainActivity : Activity() {
     private lateinit var musicBigPos: TextView
     private lateinit var musicBigDur: TextView
     private lateinit var musicBigPlay: ImageButton
-    private lateinit var musicSmallArt: ImageView
-    private lateinit var musicSmallTitle: TextView
-    private lateinit var musicSmallArtist: TextView
-    private lateinit var musicSmallPlay: ImageButton
 
-    // Clima e calendário
-    private lateinit var weatherCard: View
-    private lateinit var weatherFlash: View
-    private lateinit var weatherAnim: WeatherAnimView
-    private lateinit var weatherTemp: TextView
-    private lateinit var weatherSummary: TextView
-    private lateinit var weatherHours: LinearLayout
-    private lateinit var weatherDaysLeft: LinearLayout
-    private lateinit var weatherDaysRight: LinearLayout
-    private val weatherBg = GradientDrawable()
-    private var weatherAlert = false
-    private lateinit var calMonth: TextView
-    private lateinit var calWeekday: TextView
-    private lateinit var calDay: TextView
-    private lateinit var calGrid: LinearLayout
+    // Cartão PC e barra de baixo
+    private lateinit var pcDot: View
+    private lateinit var pcStatus: TextView
+    private lateinit var pcIcon: ImageView
+    private lateinit var pcLine1: TextView
+    private lateinit var pcLine2: TextView
+    private lateinit var barTimer: TextView
+    private lateinit var barAlarm: TextView
 
     // Noite
+    private lateinit var nightClock: TextView
     private lateinit var nightDate: TextView
     private lateinit var nightAlarm: TextView
     private lateinit var nightPlayer: View
@@ -108,12 +90,10 @@ class MainActivity : Activity() {
     private lateinit var nightPlay: ImageButton
 
     // Estado
-    private var calendarDay = -1
     private var lastWeatherFetch = 0L
     private var peekUntil = 0L
     /** Tela apagada pelo botão da lua: fica no modo noturno até um toque. */
     private var manualNight = false
-    private var lastLayout = ""
     private var homeAlarm: Alarm? = null
     private var resumed = false
 
@@ -160,12 +140,12 @@ class MainActivity : Activity() {
         }
     }
 
-    // Gesto de deslizar para cima (abre os apps)
+    // Gestos: deslizar para cima (apps) e para o lado (Deck do PC)
     private var swipeStartX = 0f
     private var swipeStartY = -1f
+    private var swipeUpAllowed = false
     private var swiping = false
 
-    /** Contagem regressiva do timer, atualizada a cada segundo. */
     /**
      * Estado do ar a cada 15 s, de dia e de noite, mesmo com outro app aberto:
      * o que for feito pelo controle remoto aparece logo aqui e no celular.
@@ -178,37 +158,40 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Contagem regressiva do timer no botão da barra, a cada segundo. */
     private val timerTick = object : Runnable {
         override fun run() {
             val left = TimerStore.remaining(this@MainActivity)
             val paused = TimerStore.isPaused(this@MainActivity)
             val active = left > 0
-            timerChipText.text = when {
+            barTimer.text = when {
                 !active -> "Timer"
                 paused -> "⏸ " + formatTime(left + 999)
                 else -> formatTime(left + 999)
             }
-            // Com timer: anelzinho de progresso no lugar do ícone e borda azul
-            timerChipIcon.visibility = if (active) View.GONE else View.VISIBLE
-            timerChipRing.visibility = if (active) View.VISIBLE else View.GONE
-            if (active) {
-                val total = TimerStore.total(this@MainActivity).coerceAtLeast(left)
-                timerChipRing.strokeDp = 3.5f
-                timerChipRing.color = if (paused) 0xFFD9822B.toInt() else getColor(R.color.today)
-                timerChipRing.fraction = left.toFloat() / total
-            }
-            timerChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
-            // Botão redondo do relógio pequeno (música tocando): mesmo anel
-            smallTimerIcon.visibility = if (active) View.GONE else View.VISIBLE
-            smallTimerRing.visibility = if (active) View.VISIBLE else View.GONE
-            if (active) {
-                val total = TimerStore.total(this@MainActivity).coerceAtLeast(left)
-                smallTimerRing.strokeDp = 3.5f
-                smallTimerRing.color = if (paused) 0xFFD9822B.toInt() else getColor(R.color.today)
-                smallTimerRing.fraction = left.toFloat() / total
-            }
-            smallTimerBtn.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
+            if (active) barTimer.setBackgroundResource(R.drawable.e4_pill_outline_red)
+            else barTimer.setBackgroundColor(0)
             if (resumed && active && !paused) handler.postDelayed(this, 1000)
+        }
+    }
+
+    /**
+     * PC: pergunta o estado ao PC Deck. Com o Deck ou o foco na tela, a cada 3 s;
+     * só com a tela inicial, a cada 15 s. Parado de noite e com a tela fora do launcher.
+     */
+    private val pcTick = object : Runnable {
+        override fun run() {
+            if (!resumed) return
+            if (dayRoot.visibility == View.VISIBLE) pc.atualizar()
+            handler.postDelayed(this, if (deckUi.isOpen || deckUi.focoAberto) PC_FAST_MS else PC_SLOW_MS)
+        }
+    }
+
+    /** Relógio da tela de foco, a cada segundo. */
+    private val focoTick = object : Runnable {
+        override fun run() {
+            deckUi.tickFoco()
+            if (resumed && deckUi.focoAberto) handler.postDelayed(this, 1000)
         }
     }
 
@@ -234,6 +217,11 @@ class MainActivity : Activity() {
         casaUi = CasaUi(this, acUi, musicUi, music, { openMusicApp() }, { screenOff() })
         acUi.onChange = { casaUi.render() }
 
+        // PC Deck: Deck do PC e foco do estudo
+        pc = PcDeck(this)
+        deckUi = DeckUi(this, pc, music) { closeDeck() }
+        pc.onChange = { onPcChanged() }
+
         // Receptor do Modo Casa: o launcher do S24 controla o ar e a música pela rede de casa
         val casaApi = CasaApi(
             this, acUi, casaUi, music,
@@ -241,7 +229,7 @@ class MainActivity : Activity() {
             wake = { wake() },
             onAlarmsChanged = { updateAlarmTexts() },
         ) {
-            // O timer mudou pelo celular: atualiza o relógio e o cartão do timer
+            // O timer mudou pelo celular: atualiza o botão e o cartão do timer
             handler.removeCallbacks(timerTick)
             handler.post(timerTick)
         }
@@ -249,11 +237,16 @@ class MainActivity : Activity() {
         casaServer.start()
         handler.postDelayed(acTick, AC_REFRESH_MS)
 
-        // Botão da lua: apaga a tela (modo noturno) na hora
+        // Barra de baixo
         findViewById<View>(R.id.btnScreen).setOnClickListener { screenOff() }
-        alarmChip.setOnClickListener { openAlarms() }
+        findViewById<View>(R.id.barCasa).setOnClickListener { casaUi.open() }
+        findViewById<View>(R.id.barDeck).setOnClickListener { openDeck() }
+        findViewById<View>(R.id.homeDots).setOnClickListener { openDeck() }
+        findViewById<View>(R.id.pcCard).setOnClickListener { openDeck() }
+        barTimer.setOnClickListener { timerUi.open() }
+        barAlarm.setOnClickListener { openAlarms() }
         // Toque longo: liga/desliga o alarme mostrado
-        alarmChip.setOnLongClickListener {
+        barAlarm.setOnLongClickListener {
             homeAlarm?.let {
                 it.enabled = !it.enabled
                 AlarmStore.upsert(this, it)
@@ -263,23 +256,19 @@ class MainActivity : Activity() {
             }
             true
         }
-        clockSmall.setOnClickListener { openAlarms() }
-        smallAlarmBtn.setOnClickListener { openAlarms() }
-        smallTimerBtn.setOnClickListener { timerUi.open() }
-        findViewById<View>(R.id.timerChip).setOnClickListener { timerUi.open() }
+        listOf(R.id.barCasa, R.id.barDeck, R.id.barTimer, R.id.barAlarm).forEach { sizeIcon(findViewById(it), 24) }
 
-        // Controles de música (grande, pequeno e noturno)
-        listOf(R.id.musicBigPlay, R.id.musicSmallPlay, R.id.nightPlay).forEach { id ->
+        // Controles de música (tela inicial e noite)
+        listOf(R.id.musicBigPlay, R.id.nightPlay).forEach { id ->
             findViewById<View>(id).setOnClickListener { onPlayPressed() }
         }
-        listOf(R.id.musicBigPrev, R.id.musicSmallPrev, R.id.nightPrev).forEach { id ->
+        listOf(R.id.musicBigPrev, R.id.nightPrev).forEach { id ->
             findViewById<View>(id).setOnClickListener { music.previous() }
         }
-        listOf(R.id.musicBigNext, R.id.musicSmallNext, R.id.nightNext).forEach { id ->
+        listOf(R.id.musicBigNext, R.id.nightNext).forEach { id ->
             findViewById<View>(id).setOnClickListener { music.next() }
         }
-        musicSmall.setOnClickListener { onMusicCardPressed() }
-        musicBig.setOnClickListener { if (music.active) musicUi.open() else openMusicApp() }
+        musicBig.setOnClickListener { onMusicCardPressed() }
 
         // Toque na tela apagada: acorda (de madrugada, só por 20 s sem toques)
         nightRoot.setOnClickListener { wake() }
@@ -302,6 +291,8 @@ class MainActivity : Activity() {
         onMusicChanged()
         handler.removeCallbacks(timerTick)
         handler.post(timerTick)
+        handler.removeCallbacks(pcTick)
+        handler.post(pcTick)
         lightSensor?.let { sensorManager.registerListener(lightListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
         acUi.refresh()
     }
@@ -311,14 +302,17 @@ class MainActivity : Activity() {
         resumed = false
         unregisterReceiver(timeReceiver)
         music.stop()
-        weatherAnim.setRunning(false)
         sensorManager.unregisterListener(lightListener)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(timerTick)
+        handler.removeCallbacks(pcTick)
+        handler.removeCallbacks(focoTick)
         if (acUi.isOpen) acUi.close()
         if (musicUi.isOpen) musicUi.close()
         if (timerUi.isOpen) timerUi.close()
         if (casaUi.isOpen) casaUi.close()
+        // na volta, sempre a tela inicial
+        if (deckUi.isOpen) closeDeck(animar = false)
         acUi.onBack = null
         musicUi.onBack = null
     }
@@ -334,7 +328,7 @@ class MainActivity : Activity() {
         if (hasFocus) hideSystemUi()
     }
 
-    /** Sendo a tela inicial, o "voltar" não faz nada. */
+    /** Sendo a tela inicial, o "voltar" só fecha o que estiver aberto. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
@@ -342,13 +336,15 @@ class MainActivity : Activity() {
             musicUi.isOpen -> musicUi.back()
             timerUi.isOpen -> timerUi.close()
             casaUi.isOpen -> casaUi.close()
+            deckUi.isOpen -> closeDeck()
         }
     }
 
     /**
      * Antes de entregar o toque à tela:
      * - durante a espiada noturna, qualquer toque renova os 20 segundos;
-     * - deslizar de baixo para cima (começando na metade de baixo) abre os apps.
+     * - deslizar de baixo para cima (começando na metade de baixo) abre os apps;
+     * - deslizar para a esquerda abre o Deck do PC; para a direita, volta à tela inicial.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (isPeeking()) peekUntil = System.currentTimeMillis() + PEEK_MS
@@ -356,20 +352,27 @@ class MainActivity : Activity() {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 swiping = false
-                val canSwipe = dayRoot.visibility == View.VISIBLE && !anyPanelOpen()
-                swipeStartY = if (canSwipe && ev.y > window.decorView.height * 0.5f) ev.y else -1f
+                val canSwipe = dayRoot.visibility == View.VISIBLE && !anyPanelOpen() && !deckUi.focoAberto
+                swipeStartY = if (canSwipe) ev.y else -1f
+                swipeUpAllowed = canSwipe && !deckUi.isOpen && ev.y > window.decorView.height * 0.5f
                 swipeStartX = ev.x
             }
             MotionEvent.ACTION_MOVE -> if (swipeStartY >= 0f && !swiping) {
                 val dy = swipeStartY - ev.y
-                val dx = abs(ev.x - swipeStartX)
-                if (dy > SWIPE_DP * dp() && dy > dx * 1.5f) {
+                val dx = ev.x - swipeStartX
+                val acao: (() -> Unit)? = when {
+                    swipeUpAllowed && dy > SWIPE_DP * dp() && dy > abs(dx) * 1.5f -> { { openApps() } }
+                    !deckUi.isOpen && -dx > SIDE_SWIPE_DP * dp() && abs(dx) > abs(dy) * 1.5f -> { { openDeck() } }
+                    deckUi.isOpen && dx > SIDE_SWIPE_DP * dp() && abs(dx) > abs(dy) * 1.5f -> { { closeDeck() } }
+                    else -> null
+                }
+                if (acao != null) {
                     swiping = true
-                    // Cancela o toque nos botões embaixo do dedo e abre os apps
+                    // Cancela o toque nos botões embaixo do dedo e faz o gesto
                     val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
                     super.dispatchTouchEvent(cancel)
                     cancel.recycle()
-                    openApps()
+                    acao()
                     return true
                 }
             }
@@ -387,6 +390,86 @@ class MainActivity : Activity() {
         startActivity(Intent(this, AppsActivity::class.java))
         @Suppress("DEPRECATION")
         overridePendingTransition(R.anim.slide_up_in, R.anim.hold)
+    }
+
+    // ------------------------------------------------------------------ Deck do PC e foco
+
+    private fun openDeck() {
+        if (deckUi.isOpen) return
+        val page = deckUi.page
+        deckUi.render()
+        page.visibility = View.VISIBLE
+        page.translationX = dayRoot.width.toFloat()
+        page.animate().translationX(0f).setDuration(220).start()
+        homePage.animate().translationX(-dayRoot.width * 0.25f).alpha(0f).setDuration(220).start()
+        // pergunta logo ao PC (e passa a perguntar a cada 3 s)
+        handler.removeCallbacks(pcTick)
+        handler.post(pcTick)
+    }
+
+    private fun closeDeck(animar: Boolean = true) {
+        val page = deckUi.page
+        if (!animar) {
+            page.animate().cancel()
+            homePage.animate().cancel()
+            page.visibility = View.GONE
+            homePage.translationX = 0f
+            homePage.alpha = 1f
+            return
+        }
+        page.animate().translationX(dayRoot.width.toFloat()).setDuration(200).withEndAction { page.visibility = View.GONE }.start()
+        homePage.animate().translationX(0f).alpha(1f).setDuration(200).start()
+    }
+
+    /** O PC respondeu (ou não): Deck, foco e o cartão PC da tela inicial. */
+    private fun onPcChanged() {
+        if (deckUi.isOpen) deckUi.render()
+        val estavaAberto = deckUi.focoAberto
+        deckUi.renderFoco(noite = dayRoot.visibility != View.VISIBLE)
+        if (deckUi.focoAberto && !estavaAberto) {
+            handler.removeCallbacks(focoTick)
+            handler.post(focoTick)
+            // foco aberto: passa a perguntar ao PC a cada 3 s
+            handler.removeCallbacks(pcTick)
+            handler.postDelayed(pcTick, PC_FAST_MS)
+        }
+        renderPcCard()
+    }
+
+    private fun renderPcCard() {
+        val st = pc.status
+        val f = pc.estado?.foco
+        pcDot.setBackgroundResource(if (st == PcDeck.Status.OK) R.drawable.e4_dot_green else R.drawable.e4_dot_gray)
+        pcStatus.text = when (st) {
+            PcDeck.Status.OK -> "ligado"
+            PcDeck.Status.BUSCANDO -> "procurando…"
+            PcDeck.Status.NAO_ACHOU -> "não encontrado"
+            PcDeck.Status.PAREAR -> "falta parear"
+            PcDeck.Status.DESLIGADO -> "desligado"
+        }
+        when {
+            st == PcDeck.Status.OK && f != null && f.ativo -> {
+                pcIcon.setImageResource(R.drawable.e4_focus)
+                pcLine1.text = if (f.estado == "pausado") "Foco pausado" else if (f.estado == "pausa") "Intervalo" else "Estudando agora"
+                val s = (f.mostrador() + 999) / 1000
+                pcLine2.text = "${f.titulo.ifBlank { "Foco" }} · %d:%02d".format(s / 60, s % 60)
+            }
+            st == PcDeck.Status.OK -> {
+                pcIcon.setImageResource(R.drawable.e4_grid)
+                pcLine1.text = "Deck do PC"
+                pcLine2.text = "Atalhos, foco e status"
+            }
+            st == PcDeck.Status.PAREAR -> {
+                pcIcon.setImageResource(R.drawable.e4_pc)
+                pcLine1.text = "Deck do PC"
+                pcLine2.text = "Toque para parear"
+            }
+            else -> {
+                pcIcon.setImageResource(R.drawable.e4_pc)
+                pcLine1.text = "Deck do PC"
+                pcLine2.text = if (st == PcDeck.Status.DESLIGADO) "Ligue o PC para usar" else "Toque para abrir"
+            }
+        }
     }
 
     // ------------------------------------------------------------------ tela apagada / acordada
@@ -416,21 +499,16 @@ class MainActivity : Activity() {
 
     private fun bindViews() {
         dayRoot = findViewById(R.id.dayRoot)
+        homePage = findViewById(R.id.homePage)
         nightRoot = findViewById(R.id.nightRoot)
 
-        clockBig = findViewById(R.id.clockBig)
-        alarmChipText = findViewById(R.id.alarmChipText)
-        alarmChip = findViewById(R.id.alarmChip)
-        alarmChipIcon = findViewById(R.id.alarmChipIcon)
-        timerChipText = findViewById(R.id.timerChipText)
-        timerChip = findViewById(R.id.timerChip)
-        timerChipIcon = findViewById(R.id.timerChipIcon)
-        timerChipRing = findViewById(R.id.timerChipRing)
-        clockSmall = findViewById(R.id.clockSmall)
-        clockSmallAlarm = findViewById(R.id.clockSmallAlarm)
+        clockTime = findViewById(R.id.clockTime)
+        clockDate = findViewById(R.id.clockDate)
+        weatherIcon = findViewById(R.id.weatherIcon)
+        weatherTemp = findViewById(R.id.weatherTemp)
+        weatherSummary = findViewById(R.id.weatherSummary)
 
         musicBig = findViewById(R.id.musicBig)
-        musicSmall = findViewById(R.id.musicSmall)
         musicBigArt = findViewById(R.id.musicBigArt)
         musicBigTitle = findViewById(R.id.musicBigTitle)
         musicBigArtist = findViewById(R.id.musicBigArtist)
@@ -438,39 +516,17 @@ class MainActivity : Activity() {
         musicBigPos = findViewById(R.id.musicBigPos)
         musicBigDur = findViewById(R.id.musicBigDur)
         musicBigPlay = findViewById(R.id.musicBigPlay)
-        musicSmallArt = findViewById(R.id.musicSmallArt)
-        musicSmallTitle = findViewById(R.id.musicSmallTitle)
-        musicSmallArtist = findViewById(R.id.musicSmallArtist)
-        musicSmallPlay = findViewById(R.id.musicSmallPlay)
+        musicBigArt.clipToOutline = true
 
-        weatherCard = findViewById(R.id.weatherCard)
-        weatherFlash = findViewById(R.id.weatherFlash)
-        weatherAnim = findViewById(R.id.weatherAnim)
-        weatherTemp = findViewById(R.id.weatherTemp)
-        weatherSummary = findViewById(R.id.weatherSummary)
-        weatherHours = findViewById(R.id.weatherHours)
-        weatherDaysLeft = findViewById(R.id.weatherDaysLeft)
-        weatherDaysRight = findViewById(R.id.weatherDaysRight)
+        pcDot = findViewById(R.id.pcDot)
+        pcStatus = findViewById(R.id.pcStatus)
+        pcIcon = findViewById(R.id.pcIcon)
+        pcLine1 = findViewById(R.id.pcLine1)
+        pcLine2 = findViewById(R.id.pcLine2)
+        barTimer = findViewById(R.id.barTimer)
+        barAlarm = findViewById(R.id.barAlarm)
 
-        // Card do clima: fundo arredondado (cor muda com o tempo) e cantos recortados
-        weatherBg.cornerRadius = 18 * dp()
-        weatherBg.setColor(WeatherRepo.background(WeatherScene.CLOUD))
-        weatherBg.setStroke(dp().toInt().coerceAtLeast(1), getColor(R.color.line))
-        weatherCard.background = weatherBg
-        weatherCard.clipToOutline = true
-        // A cada quadro da animação: clarão do raio e pulso da borda do alerta
-        weatherAnim.onFrame = { flash, pulse ->
-            weatherFlash.alpha = flash * 0.10f
-            if (weatherAlert) {
-                val alpha = (0.35f + 0.65f * pulse) * 255
-                weatherBg.setStroke((2 * dp()).toInt(), (alpha.toInt() shl 24) or 0xC8281F)
-            }
-        }
-        calMonth = findViewById(R.id.calMonth)
-        calWeekday = findViewById(R.id.calWeekday)
-        calDay = findViewById(R.id.calDay)
-        calGrid = findViewById(R.id.calGrid)
-
+        nightClock = findViewById(R.id.nightClock)
         nightDate = findViewById(R.id.nightDate)
         nightAlarm = findViewById(R.id.nightAlarm)
         nightPlayer = findViewById(R.id.nightPlayer)
@@ -481,10 +537,6 @@ class MainActivity : Activity() {
 
         peekPill = findViewById(R.id.peekPill)
         swipeHint = findViewById(R.id.swipeHint)
-        smallAlarmBtn = findViewById(R.id.smallAlarmBtn)
-        smallTimerBtn = findViewById(R.id.smallTimerBtn)
-        smallTimerIcon = findViewById(R.id.smallTimerIcon)
-        smallTimerRing = findViewById(R.id.smallTimerRing)
         // Ícone da lua no aviso, no tamanho do texto
         val moon = peekPill.compoundDrawablesRelative[0]
         moon?.setBounds(0, 0, (16 * dp()).toInt(), (16 * dp()).toInt())
@@ -496,22 +548,18 @@ class MainActivity : Activity() {
     private fun onMinuteTick() {
         val now = Date()
         val dateText = SimpleDateFormat("EEEE, d 'de' MMMM", ptBR).format(now).capitalizeFirst()
+        clockTime.text = SimpleDateFormat("HH:mm", ptBR).format(now)
+        clockDate.text = dateText
         nightDate.text = dateText
-
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        if (today != calendarDay) {
-            calendarDay = today
-            buildCalendar()
-        }
 
         updateAlarmTexts()
         updateNightBrightness()
         applyMode()
+        renderPcCard()
 
         // Recalcula "chuva em X min" com a previsão já baixada; baixa de novo a cada 30 min
         loadCachedWeather()
         if (System.currentTimeMillis() - lastWeatherFetch > WEATHER_INTERVAL_MS) fetchWeather()
-
     }
 
     /**
@@ -543,39 +591,28 @@ class MainActivity : Activity() {
     private fun isNightHours(): Boolean =
         Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < NIGHT_END_HOUR
 
-    // ------------------------------------------------------------------ modo dia / noite / música
+    // ------------------------------------------------------------------ modo dia / noite
 
-    /** Decide o que aparece na tela: dia ou noite, relógio ou música no espaço grande. */
+    /** Decide o que aparece na tela: dia (modelo 4) ou noite (preta e vermelha). */
     private fun applyMode() {
         val nightHours = isNightHours()
         val peeking = nightHours && System.currentTimeMillis() < peekUntil
         val night = manualNight || (nightHours && !peeking)
         val playing = music.isPlaying
 
-        val layout = "$night/$playing"
-        if (layout != lastLayout && lastLayout.isNotEmpty() && !night) {
-            TransitionManager.beginDelayedTransition(dayRoot)
-        }
-        lastLayout = layout
-
         if (night && acUi.isOpen) acUi.close()
         if (night && musicUi.isOpen) musicUi.close()
         if (night && timerUi.isOpen) timerUi.close()
         if (night && casaUi.isOpen) casaUi.close()
+        if (night && deckUi.isOpen) closeDeck(animar = false)
         swipeHint.visibility = if (night) View.GONE else View.VISIBLE
         peekPill.visibility = if (!night && peeking) View.VISIBLE else View.GONE
         if (!peeking) handler.removeCallbacks(peekTick)
         nightRoot.visibility = if (night) View.VISIBLE else View.GONE
         dayRoot.visibility = if (night) View.GONE else View.VISIBLE
         nightPlayer.visibility = if (night && playing) View.VISIBLE else View.GONE
-        // Animação do clima só roda com a tela do dia visível (para no modo noturno)
-        weatherAnim.setRunning(!night && resumed)
-
-        // Troca de posição: música vai para o espaço grande e o relógio para o pequeno
-        clockBig.visibility = if (playing) View.GONE else View.VISIBLE
-        musicBig.visibility = if (playing) View.VISIBLE else View.GONE
-        musicSmall.visibility = if (playing) View.GONE else View.VISIBLE
-        clockSmall.visibility = if (playing) View.VISIBLE else View.GONE
+        // De noite a tela de foco fica escondida (volta quando o dia acordar)
+        if (night && deckUi.focoAberto) deckUi.focoPage.visibility = View.GONE
 
         // Brilho da janela: mínimo à noite, baixo durante a "espiada"
         val lp = window.attributes
@@ -624,7 +661,7 @@ class MainActivity : Activity() {
         val artist: String
         when {
             !hasPermission -> {
-                title = "Ativar widget de música"
+                title = "Ativar a música"
                 artist = "Toque para permitir o acesso"
             }
             !active -> {
@@ -639,65 +676,47 @@ class MainActivity : Activity() {
                 }
             }
         }
-        musicSmallTitle.text = title
-        musicSmallArtist.text = artist
         musicBigTitle.text = title
         musicBigArtist.text = artist
         nightTitle.text = title
         nightArtist.text = artist
 
+        // Capa do álbum; sem capa (Bluetooth do celular costuma não mandar), a nota do modelo 4
         val art = music.art
-        listOf(musicSmallArt, musicBigArt, nightArt).forEach { iv ->
-            if (art != null) {
-                iv.setImageBitmap(art)
-                iv.scaleType = ImageView.ScaleType.CENTER_CROP
-                iv.clipToOutline = true
-            } else {
-                iv.setImageResource(R.drawable.ic_music)
-                iv.scaleType = ImageView.ScaleType.CENTER_INSIDE
-            }
-        }
-        // Ícone de música no lugar da capa: rosa de dia, vermelho à noite
-        musicSmallArt.imageTintList = if (art == null) ColorStateList.valueOf(getColor(R.color.music_sec)) else null
-        musicBigArt.imageTintList = if (art == null) ColorStateList.valueOf(getColor(R.color.music_sec)) else null
-        nightArt.imageTintList = if (art == null) ColorStateList.valueOf(getColor(R.color.night_sec)) else null
-
-        val icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play
-        musicSmallPlay.setImageResource(icon)
-        musicBigPlay.setImageResource(icon)
-        nightPlay.setImageResource(icon)
-        // 3.7: celular pelo Bluetooth: bloco preto com o ícone de música (botões continuam)
-        val phone = music.fromPhone
-        listOf(musicSmallArt, musicBigArt).forEach { iv ->
-            if (phone) {
-                iv.background = getDrawable(R.drawable.bg_pc_art)
-                iv.setImageResource(R.drawable.ic_music_tile)
-                iv.imageTintList = null
-                iv.scaleType = ImageView.ScaleType.FIT_CENTER
-                val pad = (iv.width * 0.28f).toInt().coerceAtLeast(16)
-                iv.setPadding(pad, pad, pad, pad)
-            } else {
-                iv.background = getDrawable(R.drawable.bg_album)
-                iv.setPadding(0, 0, 0, 0)
-            }
-        }
-        if (phone) {
+        if (art != null) {
+            musicBigArt.setImageBitmap(art)
+            musicBigArt.scaleType = ImageView.ScaleType.CENTER_CROP
+            musicBigArt.setPadding(0, 0, 0, 0)
+            nightArt.setImageBitmap(art)
+            nightArt.scaleType = ImageView.ScaleType.CENTER_CROP
+            nightArt.imageTintList = null
+            nightArt.clipToOutline = true
+        } else {
+            musicBigArt.setImageResource(R.drawable.e4_music)
+            musicBigArt.scaleType = ImageView.ScaleType.FIT_CENTER
+            val pad = (32 * dp()).toInt()
+            musicBigArt.setPadding(pad, pad, pad, pad)
             nightArt.setImageResource(R.drawable.ic_music_tile)
             nightArt.imageTintList = null
+            nightArt.scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
+
+        musicBigPlay.setImageResource(if (playing) R.drawable.e4_pause else R.drawable.e4_playt)
+        nightPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
 
         applyMode()
         handler.removeCallbacks(progressTick)
         if (playing && resumed) handler.post(progressTick) else updateProgress()
         musicUi.render()
         casaUi.render()
+        deckUi.renderMusic()
     }
 
     private fun updateProgress() {
         val dur = music.duration
         val pos = music.position
         musicBigProgress.progress = if (dur > 0) ((pos * 1000) / dur).toInt() else 0
-        musicBigPos.text = formatTime(pos)
+        musicBigPos.text = if (music.active) formatTime(pos) else ""
         musicBigDur.text = if (dur > 0) formatTime(dur) else ""
     }
 
@@ -728,110 +747,16 @@ class MainActivity : Activity() {
 
     private fun openAlarms() = startActivity(Intent(this, AlarmsActivity::class.java))
 
-    private fun showTimerOptions() {
-        TimerDialogs.showMenu(this) {
-            handler.removeCallbacks(timerTick)
-            handler.post(timerTick)
-        }
-    }
-
     private fun updateAlarmTexts() {
         val next = AlarmStore.next(this)
         val all = AlarmStore.all(this)
         homeAlarm = next?.first ?: all.firstOrNull()
 
-        val nextText = next?.let { (alarm, at) -> "Alarme ${alarm.timeText()} · ${whenText(at)}" }
-        alarmChipText.text = when {
-            nextText != null -> nextText
-            homeAlarm != null -> "Alarme ${homeAlarm!!.timeText()} · desativado"
-            else -> "Criar um alarme"
-        }
-        clockSmallAlarm.text = nextText ?: "Nenhum alarme ativo"
+        // Botão da barra: "Alarme 07:00" (ativo) ou só "Alarme"
+        barAlarm.text = next?.let { (alarm, _) -> "Alarme ${alarm.timeText()}" } ?: "Alarme"
+        barAlarm.alpha = if (next != null) 1f else 0.7f
         nightAlarm.text = next?.first?.timeText() ?: ""
         nightAlarm.visibility = if (next != null) View.VISIBLE else View.GONE
-
-        // Alarme ativo: borda azul; desativado ou inexistente: sem borda e texto apagado
-        val active = homeAlarm?.enabled == true
-        alarmChip.setBackgroundResource(if (active) R.drawable.bg_chip_active else R.drawable.bg_chip)
-        alarmChipIcon.imageTintList = ColorStateList.valueOf(getColor(if (active) R.color.accent else R.color.text_muted))
-        alarmChipText.setTextColor(if (active) 0xFF111214.toInt() else getColor(R.color.text_muted))
-    }
-
-    /** "hoje", "amanhã" ou o dia da semana. */
-    private fun whenText(at: Long): String {
-        val target = Calendar.getInstance().apply { timeInMillis = at }
-        val now = Calendar.getInstance()
-        val diffDays = daysBetween(now, target)
-        return when (diffDays) {
-            0 -> "hoje"
-            1 -> "amanhã"
-            else -> SimpleDateFormat("EEEE", ptBR).format(Date(at)).substringBefore("-")
-        }
-    }
-
-    private fun daysBetween(a: Calendar, b: Calendar): Int {
-        val x = (a.clone() as Calendar).apply { set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0) }
-        val y = (b.clone() as Calendar).apply { set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0) }
-        return Math.round((y.timeInMillis - x.timeInMillis) / 86_400_000.0).toInt()
-    }
-
-    // ------------------------------------------------------------------ calendário
-
-    private fun buildCalendar() {
-        val now = Calendar.getInstance()
-        val today = now.get(Calendar.DAY_OF_MONTH)
-        calMonth.text = SimpleDateFormat("MMMM", ptBR).format(now.time).capitalizeFirst()
-        calWeekday.text = SimpleDateFormat("EEEE", ptBR).format(now.time).substringBefore("-").capitalizeFirst()
-        calDay.text = today.toString()
-
-        val first = (now.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
-        val offset = first.get(Calendar.DAY_OF_WEEK) - 1 // 0 = domingo
-        val daysInMonth = now.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val weeks = (offset + daysInMonth + 6) / 7
-
-        val textColor = getColor(R.color.text_primary)
-        val mutedColor = getColor(R.color.text_muted)
-
-        calGrid.removeAllViews()
-        // Cabeçalho
-        calGrid.addView(calendarRow(listOf("D", "S", "T", "Q", "Q", "S", "S").map { label ->
-            calendarCell(label, mutedColor, bold = true)
-        }))
-        // Semanas
-        for (w in 0 until weeks) {
-            val cells = (0 until 7).map { col ->
-                val day = w * 7 + col - offset + 1
-                if (day < 1 || day > daysInMonth) {
-                    calendarCell("", textColor)
-                } else if (day == today) {
-                    calendarCell(day.toString(), 0xFFFFFFFF.toInt(), bold = true).apply {
-                        setBackgroundResource(R.drawable.bg_today)
-                    }
-                } else {
-                    val weekend = col == 0 || col == 6
-                    calendarCell(day.toString(), if (weekend) mutedColor else textColor)
-                }
-            }
-            calGrid.addView(calendarRow(cells))
-        }
-    }
-
-    private fun calendarRow(cells: List<View>): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        cells.forEach { addView(it) }
-    }
-
-    private fun calendarCell(text: String, color: Int, bold: Boolean = false): TextView = TextView(this).apply {
-        this.text = text
-        setTextColor(color)
-        textSize = 10f
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-            setMargins(1, 1, 1, 1)
-        }
     }
 
     // ------------------------------------------------------------------ clima
@@ -863,70 +788,30 @@ class MainActivity : Activity() {
     private fun showWeather(data: WeatherData) {
         weatherTemp.text = "${data.temp}°"
         weatherSummary.text = data.summary
-        weatherSummary.setTextColor(if (data.alert) getColor(R.color.accent) else getColor(R.color.weather_text))
+        // Chuva chegando: resumo em vermelho e negrito (sem som)
+        weatherSummary.setTextColor(getColor(if (data.alert) R.color.e4_red_text else R.color.e4_soft))
         weatherSummary.setTypeface(null, if (data.alert) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-
-        // Fundo do card muda conforme o tempo; alerta = borda vermelha pulsando (sem som)
-        weatherAlert = data.alert
-        weatherBg.setColor(WeatherRepo.background(data.scene))
-        weatherBg.setStroke(if (data.alert) (2 * dp()).toInt() else dp().toInt().coerceAtLeast(1), getColor(if (data.alert) R.color.accent else R.color.line))
-        if (weatherAnim.scene != data.scene) weatherAnim.scene = data.scene
-
-        // Chance de chuva nas próximas 5 horas
-        weatherHours.removeAllViews()
-        data.hours.forEach { h ->
-            weatherHours.addView(TextView(this).apply {
-                gravity = Gravity.CENTER
-                textSize = 12f
-                includeFontPadding = false
-                setLineSpacing(2 * dp(), 1f)
-                setTextColor(getColor(R.color.text_secondary))
-                // Hora em cima; a chance de chuva embaixo, maior, em negrito e em vermelho
-                val pct = "${h.rainChance}%"
-                val sb = android.text.SpannableStringBuilder(h.label).append("\n")
-                val start = sb.length
-                sb.append(pct)
-                sb.setSpan(android.text.style.ForegroundColorSpan(getColor(R.color.accent)), start, sb.length, 0)
-                sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, sb.length, 0)
-                sb.setSpan(android.text.style.RelativeSizeSpan(1.3f), start, sb.length, 0)
-                text = sb
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-        }
-
-        // Próximos 6 dias: 3 na coluna da esquerda, 3 na da direita
-        weatherDaysLeft.removeAllViews()
-        weatherDaysRight.removeAllViews()
-        data.days.forEachIndexed { i, day ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, (2 * dp()).toInt(), 0, (2 * dp()).toInt())
-            }
-            row.addView(TextView(this).apply {
-                text = day.label
-                setTextColor(getColor(R.color.weather_text))
-                textSize = 12f
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            row.addView(TextView(this).apply {
-                text = "${day.max}°"
-                setTextColor(getColor(R.color.text_primary))
-                textSize = 12f
-            })
-            row.addView(TextView(this).apply {
-                text = "${day.min}°"
-                setTextColor(getColor(R.color.weather_sec))
-                textSize = 12f
-                gravity = Gravity.END
-                layoutParams = LinearLayout.LayoutParams((30 * dp()).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            })
-            (if (i < 3) weatherDaysLeft else weatherDaysRight).addView(row)
-        }
+        weatherIcon.setImageResource(
+            when (data.scene) {
+                WeatherScene.SUN -> R.drawable.e4_sun
+                WeatherScene.NIGHT -> R.drawable.e4_moonw
+                WeatherScene.CLOUD -> R.drawable.e4_cloud
+                WeatherScene.LIGHT_RAIN -> R.drawable.e4_rain
+                WeatherScene.STORM -> R.drawable.e4_storm
+            },
+        )
     }
 
     private fun dp(): Float = resources.displayMetrics.density
 
     // ------------------------------------------------------------------ utilidades
+
+    private fun sizeIcon(view: TextView, sizeDp: Int) {
+        val px = (sizeDp * dp()).toInt()
+        val d = view.compoundDrawablesRelative
+        d[0]?.setBounds(0, 0, px, px)
+        view.setCompoundDrawablesRelative(d[0], d[1], d[2], d[3])
+    }
 
     private fun startSafely(intent: Intent, label: String) {
         try {
@@ -962,8 +847,13 @@ class MainActivity : Activity() {
         private const val PEEK_MS = 20_000L
         /** De quanto em quanto tempo o Echo pergunta o estado ao ar. */
         private const val AC_REFRESH_MS = 15_000L
+        /** PC Deck: com o Deck/foco na tela e só com a tela inicial. */
+        private const val PC_FAST_MS = 3_000L
+        private const val PC_SLOW_MS = 15_000L
         /** Distância do deslize para cima que abre os apps. */
         private const val SWIPE_DP = 60
+        /** Distância do deslize para o lado que abre/fecha o Deck do PC. */
+        private const val SIDE_SWIPE_DP = 80
         private const val WEATHER_INTERVAL_MS = 30 * 60_000L
         private const val NIGHT_SYSTEM_BRIGHTNESS = 10
         /** Brilho mínimo do automático (quarto escuro, fora do modo noturno). */

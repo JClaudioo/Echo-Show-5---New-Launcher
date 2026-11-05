@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deck do PC (4.0): página ao lado da tela inicial. Os blocos e as abas são montados no código (DeckUi). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/deckPage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="true"
+    android:visibility="gone">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#C7F1EFEB" />
+
+    <!-- Topo: voltar, título, PC ligado e as abas -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/deckBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/e4_glass_round"
+            android:contentDescription="Voltar para a tela inicial"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/e4_back" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFamily="sans-serif-condensed"
+            android:text="Deck do PC"
+            android:textColor="@color/e4_ink"
+            android:textSize="25sp"
+            android:textStyle="bold" />
+
+        <View
+            android:id="@+id/deckDot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/e4_dot_gray" />
+
+        <TextView
+            android:id="@+id/deckStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="procurando…"
+            android:textColor="@color/e4_muted"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/deckTabs"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:background="@drawable/e4_glass"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="4dp" />
+    </LinearLayout>
+
+    <!-- Meio: grade de blocos, pareamento ou aviso -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="300dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="84dp"
+        android:layout_marginEnd="24dp">
+
+        <LinearLayout
+            android:id="@+id/deckGrid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical" />
+
+        <!-- Pareamento: código de 6 dígitos que aparece no PC -->
+        <LinearLayout
+            android:id="@+id/deckPair"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/e4_card"
+            android:orientation="horizontal"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Parear com o PC"
+                    android:textColor="@color/e4_ink"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/deckPairText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="No PC, abra http://127.0.0.1:8771 e toque em Gerar código. Depois digite aqui os 6 números."
+                    android:textColor="@color/e4_soft"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/deckPairCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="sans-serif-black"
+                    android:letterSpacing="0.15"
+                    android:text="_ _ _ _ _ _"
+                    android:textColor="@color/e4_ink"
+                    android:textSize="40sp" />
+
+                <TextView
+                    android:id="@+id/deckPairMsg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/e4_red_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/deckKeypad"
+                android:layout_width="300dp"
+                android:layout_height="match_parent"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Aviso: procurando o PC, PC desligado -->
+        <LinearLayout
+            android:id="@+id/deckMsgBox"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/e4_card"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/e4_pc" />
+
+            <TextView
+                android:id="@+id/deckMsgTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Procurando o PC…"
+                android:textColor="@color/e4_ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/deckMsgText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:maxWidth="560dp"
+                android:textColor="@color/e4_soft"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/deckMsgRetry"
+                style="@style/E4Big"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/e4_pill_dark"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="Procurar de novo"
+                android:textColor="@color/e4_night"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Embaixo: CPU, RAM, páginas e a música -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/e4_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="10dp">
+
+        <TextView
+            android:id="@+id/deckCpu"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/e4_temp"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:text="CPU —"
+            android:textColor="@color/e4_ink"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/deckRam"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:drawableStart="@drawable/e4_chip"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:text="RAM —"
+            android:textColor="@color/e4_ink"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/deckDots"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:contentDescription="Voltar para a tela inicial"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/e4_dot_gray" />
+
+            <View
+                android:layout_width="18dp"
+                android:layout_height="7dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/e4_dot_long" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/deckMusic"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/e4_music"
+            android:drawablePadding="8dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxWidth="270dp"
+            android:maxLines="1"
+            android:text="Nada tocando"
+            android:textColor="@color/e4_ink"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/deckPlay"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/e4_circle_dark"
+            android:contentDescription="Tocar ou pausar"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/e4_pause"
+            android:tint="@color/e4_night" />
+    </LinearLayout>
+</FrameLayout>

@@ -38,4 +38,12 @@
     <color name="ac_tile_on">#FFF8E2DF</color>
     <color name="ac_panel">#FFFFFFFF</color>
     <color name="scrim">#D9C9C7C2</color>
+    <!-- Modelo 4 (4.0): tinta, texto secundário, apagado, cor "inversa" e vermelho -->
+    <color name="e4_ink">#FF121417</color>
+    <color name="e4_soft">#FF2C3036</color>
+    <color name="e4_muted">#FF4A4F57</color>
+    <color name="e4_night">#FFF4F2EE</color>
+    <color name="e4_red">#FFC8261B</color>
+    <color name="e4_red_text">#FFB0201A</color>
+    <color name="e4_green">#FF1E7A4C</color>
 </resources>

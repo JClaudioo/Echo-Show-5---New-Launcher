@@ -3,6 +3,14 @@
 Launcher personalizado para o **Echo Show 5 (2ª geração, "cronos")** com LineageOS 18.1 (Android 11, 32 bits, 1 GB de RAM).
 Layout feito para a tela de 960×480 em paisagem.
 
+## Versão 4.0.0 — modelo 4 e Deck do PC
+
+- Visual claro do celular (modelo 4): papel de parede da F1 clareado, relógio e clima grandes, música com linha fina, cartões brancos da Casa e do PC, barra de vidro embaixo (Casa, Deck do PC, Timer, Alarme, lua)
+- **Deck do PC**: página ao lado (deslize para a esquerda, ou toque no cartão PC / no botão da barra). Fala com o PC Deck do Zorin (porta 8771): acha o PC sozinho na rede, pareia com o código de 6 dígitos e mostra os blocos das abas Estudo, Dev e Sistema
+- **Foco do estudo**: quando um bloco começa no planner (ou pelo Deck), a tela de foco aparece com o tempo, Pausar/Continuar, +5 min e Concluir
+- O calendário do mês e o card grande do clima saíram da tela inicial; o modo noturno continua preto e vermelho
+- `usesCleartextTraffic`: o Echo fala com o PC por http na rede de casa
+
 ## Versão 3.4.1
 
 - Chance de chuva das próximas horas maior, em negrito e em vermelho

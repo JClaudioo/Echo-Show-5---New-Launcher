@@ -162,14 +162,17 @@ class CasaUi(
             s.on -> "${s.target}° ${s.modeLabel()}"
             else -> "Desligado"
         }
+        // 4.0: cartão Casa da tela inicial (modelo 4): só o valor, em tinta escura; apagado quando desligado
         pillAc.text = acText
-        pillAc.setBackgroundResource(if (s.on) R.drawable.bg_pill_ac_on else R.drawable.bg_pill_off)
-        pillAc.setTextColor(if (s.on) cyan else muted)
-        pillAc.compoundDrawableTintList = ColorStateList.valueOf(if (s.on) cyan else muted)
+        pillAc.setTextColor(activity.getColor(if (s.on) R.color.e4_ink else R.color.e4_muted))
 
-        // Atalho: pílula da música
-        pillMusic.text = if (music.isPlaying) "No Echo" else "Música"
-        pillMusic.alpha = if (music.active) 1f else 0.6f
+        // Música: tocando (em vermelho) ou parada
+        pillMusic.text = when {
+            music.isPlaying && music.fromPhone -> "do celular"
+            music.isPlaying -> "tocando"
+            else -> "parada"
+        }
+        pillMusic.setTextColor(activity.getColor(if (music.isPlaying) R.color.e4_red_text else R.color.e4_muted))
 
         // Cartão: título com a temperatura do quarto
         title.text = if (s.room != null) "Casa  ·  Quarto ${s.room} °C" else "Casa"

@@ -26,10 +26,10 @@
 
     <!-- Anel com o tempo -->
     <FrameLayout
-        android:layout_width="330dp"
-        android:layout_height="330dp"
+        android:layout_width="270dp"
+        android:layout_height="270dp"
         android:layout_gravity="center_vertical|start"
-        android:layout_marginStart="56dp">
+        android:layout_marginStart="36dp">
 
         <com.joao.echolauncher.TimerRingView
             android:id="@+id/focoRing"
@@ -62,7 +62,7 @@
                 android:letterSpacing="-0.03"
                 android:text="00:00"
                 android:textColor="@color/e4_ink"
-                android:textSize="78sp" />
+                android:textSize="62sp" />
 
             <TextView
                 android:id="@+id/focoOf"
@@ -79,10 +79,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginStart="420dp"
+        android:layout_marginStart="336dp"
         android:layout_marginEnd="32dp"
         android:orientation="vertical"
-        android:paddingTop="52dp"
+        android:paddingTop="40dp"
         android:paddingBottom="26dp">
 
         <LinearLayout
@@ -117,7 +117,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/e4_ink"
-            android:textSize="32sp"
+            android:textSize="27sp"
             android:textStyle="bold" />
 
         <TextView
@@ -137,7 +137,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="62dp"
             android:orientation="horizontal">
 
             <TextView

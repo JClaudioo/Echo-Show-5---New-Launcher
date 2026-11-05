@@ -35,10 +35,11 @@
 
             <!-- Esquerda: relógio e clima, linha fina, música -->
             <LinearLayout
-                android:layout_width="528dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="30dp"
-                android:layout_marginTop="18dp"
+                android:layout_marginStart="26dp"
+                android:layout_marginEnd="340dp"
+                android:layout_marginTop="10dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -61,7 +62,7 @@
                             android:letterSpacing="-0.03"
                             android:text="00:00"
                             android:textColor="@color/e4_ink"
-                            android:textSize="100sp" />
+                            android:textSize="80sp" />
 
                         <TextView
                             android:id="@+id/clockDate"
@@ -69,7 +70,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:textColor="@color/e4_soft"
-                            android:textSize="18sp"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -90,8 +91,8 @@
 
                             <ImageView
                                 android:id="@+id/weatherIcon"
-                                android:layout_width="38dp"
-                                android:layout_height="38dp"
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/e4_cloud" />
 
@@ -104,13 +105,13 @@
                                 android:includeFontPadding="false"
                                 android:text="--°"
                                 android:textColor="@color/e4_ink"
-                                android:textSize="42sp" />
+                                android:textSize="34sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -146,7 +147,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="2dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="8dp"
                     android:background="@drawable/e4_line" />
 
                 <!-- Música (a do celular pelo Bluetooth): capa, nome, tempo e botões -->
@@ -154,7 +155,7 @@
                     android:id="@+id/musicBig"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="10dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -162,8 +163,8 @@
 
                     <ImageView
                         android:id="@+id/musicBigArt"
-                        android:layout_width="112dp"
-                        android:layout_height="112dp"
+                        android:layout_width="88dp"
+                        android:layout_height="88dp"
                         android:background="@drawable/e4_art"
                         android:elevation="6dp"
                         android:importantForAccessibility="no"
@@ -184,7 +185,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:textColor="@color/e4_ink"
-                            android:textSize="22sp"
+                            android:textSize="19sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -195,12 +196,12 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:textColor="@color/e4_soft"
-                            android:textSize="15sp" />
+                            android:textSize="14sp" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -239,8 +240,8 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigPrev"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
                                 android:background="@android:color/transparent"
                                 android:contentDescription="Anterior"
                                 android:padding="12dp"
@@ -249,8 +250,8 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigPlay"
-                                android:layout_width="52dp"
-                                android:layout_height="52dp"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
                                 android:layout_marginStart="10dp"
                                 android:layout_marginEnd="10dp"
                                 android:background="@drawable/e4_circle_dark"
@@ -262,8 +263,8 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigNext"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
                                 android:background="@android:color/transparent"
                                 android:contentDescription="Próxima"
                                 android:padding="12dp"
@@ -276,11 +277,11 @@
 
             <!-- Direita: cartão Casa e cartão PC -->
             <LinearLayout
-                android:layout_width="336dp"
+                android:layout_width="300dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="20dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -360,7 +361,7 @@
                             android:maxLines="1"
                             android:text="Ar"
                             android:textColor="@color/e4_ink"
-                            android:textSize="19sp" />
+                            android:textSize="17sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -538,11 +539,11 @@
             <LinearLayout
                 android:id="@+id/homeBar"
                 android:layout_width="match_parent"
-                android:layout_height="72dp"
+                android:layout_height="60dp"
                 android:layout_gravity="bottom"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="10dp"
                 android:background="@drawable/e4_glass"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"

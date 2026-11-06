@@ -22,6 +22,62 @@ data class PcAcao(
     val tipo: String,
     /** Só para os blocos de ligar/desligar (Não perturbe, microfone). */
     val ligado: Boolean?,
+    /** Cenas: o que ela faz (os chips do bloco). */
+    val passos: List<String> = emptyList(),
+    /** Cenas: "pausar" quando a cena pede para pausar a música (a do Echo, o próprio Echo pausa). */
+    val musica: String = "",
+)
+
+/** 4.1 · cena rodando no PC (passo a passo). */
+data class PcCena(
+    val id: String,
+    /** Muda a cada vez que a cena roda (para o Echo saber que é outra vez). */
+    val run: String,
+    val titulo: String,
+    val icone: String,
+    /** (título, estado: espera | agora | ok | erro, observação) */
+    val passos: List<Triple<String, String, String>>,
+    val terminou: Boolean,
+    val desfeita: Boolean,
+)
+
+/** 4.1 · aviso do GitHub: APK compilado (ou erro na compilação). */
+data class PcAviso(
+    val id: String,
+    val nome: String,
+    val ok: Boolean,
+    val quando: Long,
+    val passo: String,
+    val tamanho: String,
+    /** novo | baixando | baixado | erro */
+    val estado: String,
+    val caminho: String,
+)
+
+/** 4.1 · monitores e janelas da frente (para o desenho da aba Janelas). */
+data class PcJanelas(
+    /** (x, y, largura, altura, principal) */
+    val monitores: List<PcRet>,
+    val janelas: List<PcJanela>,
+)
+
+data class PcRet(
+    val x: Int,
+    val y: Int,
+    val w: Int,
+    val h: Int,
+    val principal: Boolean,
+    val arzopa: Boolean,
+)
+
+data class PcJanela(
+    val nome: String,
+    val monitor: Int,
+    val x: Int,
+    val y: Int,
+    val w: Int,
+    val h: Int,
+    val frente: Boolean,
 )
 
 /** O foco do planner, como o PC informa (foco.json). */
@@ -42,10 +98,11 @@ data class PcFoco(
 
     /** Minutos do bloco no modo (0 = livre, cronômetro subindo). */
     val minutosModo: Int
-        get() = when {
-            estado == "pausa" -> modo.substringAfter('/', "0").toIntOrNull() ?: 0
-            else -> modo.substringBefore('/').toIntOrNull() ?: 0
-        }
+        get() =
+            when {
+                estado == "pausa" -> modo.substringAfter('/', "0").toIntOrNull() ?: 0
+                else -> modo.substringBefore('/').toIntOrNull() ?: 0
+            }
 
     /** Milissegundos que faltam (com fim) ou que já passaram (modo livre). */
     fun mostrador(agora: Long = System.currentTimeMillis()): Long {
@@ -66,6 +123,9 @@ data class PcEstado(
     val temp: Int?,
     val foco: PcFoco?,
     val acoes: List<PcAcao>,
+    val cena: PcCena? = null,
+    val aviso: PcAviso? = null,
+    val janelas: PcJanelas? = null,
 )
 
 /**
@@ -75,8 +135,9 @@ data class PcEstado(
  * - busca o estado (foco, blocos, CPU/RAM) e manda as ações.
  * Tudo em segundo plano; [onChange] é chamado na thread principal.
  */
-class PcDeck(context: Context) {
-
+class PcDeck(
+    context: Context,
+) {
     enum class Status { BUSCANDO, NAO_ACHOU, PAREAR, OK, DESLIGADO }
 
     private val prefs = context.getSharedPreferences("pcdeck", Context.MODE_PRIVATE)
@@ -87,8 +148,10 @@ class PcDeck(context: Context) {
 
     @Volatile var status: Status = if (prefs.getString("host", null) == null) Status.BUSCANDO else Status.OK
         private set
+
     @Volatile var estado: PcEstado? = null
         private set
+
     @Volatile private var ocupado = false
     private var falhas = 0
 
@@ -147,23 +210,27 @@ class PcDeck(context: Context) {
         atualizar()
     }
 
-    fun parear(codigo: String, pronto: (Boolean, String) -> Unit) {
+    fun parear(
+        codigo: String,
+        pronto: (Boolean, String) -> Unit,
+    ) {
         val h = host ?: return pronto(false, "PC não encontrado na rede")
         io.execute {
-            val r = try {
-                val corpo = JSONObject().put("codigo", codigo).put("nome", "Echo do quarto").toString()
-                val (code, body) = http(h, "POST", "/api/parear", corpo, 4000)
-                val j = JSONObject(body)
-                if (code == 200 && j.optString("token").isNotEmpty()) {
-                    prefs.edit().putString("token", j.getString("token")).apply()
-                    status = Status.OK
-                    true to "Pareado com ${j.optString("pc", "o PC")}"
-                } else {
-                    false to j.optString("erro", "Não deu certo")
+            val r =
+                try {
+                    val corpo = JSONObject().put("codigo", codigo).put("nome", "Echo do quarto").toString()
+                    val (code, body) = http(h, "POST", "/api/parear", corpo, 4000)
+                    val j = JSONObject(body)
+                    if (code == 200 && j.optString("token").isNotEmpty()) {
+                        prefs.edit().putString("token", j.getString("token")).apply()
+                        status = Status.OK
+                        true to "Pareado com ${j.optString("pc", "o PC")}"
+                    } else {
+                        false to j.optString("erro", "Não deu certo")
+                    }
+                } catch (e: Exception) {
+                    false to "Sem resposta do PC"
                 }
-            } catch (e: Exception) {
-                false to "Sem resposta do PC"
-            }
             main.post {
                 pronto(r.first, r.second)
                 if (r.first) atualizar()
@@ -171,21 +238,41 @@ class PcDeck(context: Context) {
         }
     }
 
-    fun acao(id: String, pronto: (Boolean, String?) -> Unit = { _, _ -> }) =
-        enviar("/api/acao", JSONObject().put("id", id).toString(), pronto)
+    fun acao(
+        id: String,
+        pronto: (Boolean, String?) -> Unit = { _, _ -> },
+    ) = enviar("/api/acao", JSONObject().put("id", id).toString(), pronto)
 
-    fun foco(cmd: String, pronto: (Boolean, String?) -> Unit = { _, _ -> }) =
-        enviar("/api/foco", JSONObject().put("cmd", cmd).toString(), pronto)
+    fun foco(
+        cmd: String,
+        pronto: (Boolean, String?) -> Unit = { _, _ -> },
+    ) = enviar("/api/foco", JSONObject().put("cmd", cmd).toString(), pronto)
 
-    private fun enviar(caminho: String, corpo: String, pronto: (Boolean, String?) -> Unit) {
+    /** Desfaz a última cena (volta o Não perturbe e as janelas). */
+    fun desfazerCena(pronto: (Boolean, String?) -> Unit = { _, _ -> }) =
+        enviar("/api/cena", JSONObject().put("cmd", "desfazer").toString(), pronto)
+
+    /** Aviso do GitHub: baixar | abrir | depois. */
+    fun aviso(
+        id: String,
+        acao: String,
+        pronto: (Boolean, String?) -> Unit = { _, _ -> },
+    ) = enviar("/api/aviso", JSONObject().put("id", id).put("acao", acao).toString(), pronto)
+
+    private fun enviar(
+        caminho: String,
+        corpo: String,
+        pronto: (Boolean, String?) -> Unit,
+    ) {
         val h = host ?: return pronto(false, "PC não encontrado")
         io.execute {
-            val r: Pair<Boolean, String?> = try {
-                val (code, body) = http(h, "POST", caminho, corpo, 4000)
-                if (code == 200) true to null else false to JSONObject(body).optString("erro", "Erro $code")
-            } catch (e: Exception) {
-                false to "Sem resposta do PC"
-            }
+            val r: Pair<Boolean, String?> =
+                try {
+                    val (code, body) = http(h, "POST", caminho, corpo, 4000)
+                    if (code == 200) true to null else false to JSONObject(body).optString("erro", "Erro $code")
+                } catch (e: Exception) {
+                    false to "Sem resposta do PC"
+                }
             main.post {
                 pronto(r.first, r.second)
                 // depois de uma ação, busca o estado de novo para os blocos mostrarem o resultado
@@ -196,7 +283,13 @@ class PcDeck(context: Context) {
 
     // ------------------------------------------------------------------ rede
 
-    private fun http(h: String, metodo: String, caminho: String, corpo: String?, timeout: Int): Pair<Int, String> {
+    private fun http(
+        h: String,
+        metodo: String,
+        caminho: String,
+        corpo: String?,
+        timeout: Int,
+    ): Pair<Int, String> {
         val conn = URL("http://$h:$PORTA$caminho").openConnection() as HttpURLConnection
         try {
             conn.requestMethod = metodo
@@ -218,12 +311,16 @@ class PcDeck(context: Context) {
         }
     }
 
-    private fun ping(h: String, timeout: Int = 1500): Boolean = try {
-        val (code, body) = http(h, "GET", "/api/ping", null, timeout)
-        code == 200 && JSONObject(body).optBoolean("ok")
-    } catch (e: Exception) {
-        false
-    }
+    private fun ping(
+        h: String,
+        timeout: Int = 1500,
+    ): Boolean =
+        try {
+            val (code, body) = http(h, "GET", "/api/ping", null, timeout)
+            code == 200 && JSONObject(body).optBoolean("ok")
+        } catch (e: Exception) {
+            false
+        }
 
     /** Procura na rede de casa (mesma faixa do Echo) quem responde o /api/ping do PC Deck. */
     private fun descobrir(manterSeNaoAchar: Boolean = false): Boolean {
@@ -250,52 +347,140 @@ class PcDeck(context: Context) {
         return false
     }
 
-    private fun ipLocal(): String? = try {
-        NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !it.isLoopback }
-            .sortedBy { if (it.name.startsWith("wlan")) 0 else 1 }
-            .flatMap { it.inetAddresses.toList() }
-            .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-            ?.hostAddress
-    } catch (e: Exception) {
-        null
-    }
+    private fun ipLocal(): String? =
+        try {
+            NetworkInterface
+                .getNetworkInterfaces()
+                .toList()
+                .filter { it.isUp && !it.isLoopback }
+                .sortedBy { if (it.name.startsWith("wlan")) 0 else 1 }
+                .flatMap { it.inetAddresses.toList() }
+                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
+                ?.hostAddress
+        } catch (e: Exception) {
+            null
+        }
 
     // ------------------------------------------------------------------ JSON
 
     private fun parseEstado(j: JSONObject): PcEstado {
         val pc = j.optJSONObject("pc") ?: JSONObject()
         val f = j.optJSONObject("foco")
-        val foco = f?.let {
-            val agoraPc = it.optLong("agora", 0)
-            PcFoco(
-                estado = it.optString("estado", "parado"),
-                modo = it.optString("modo", "livre"),
-                inicio = it.optLong("inicio", 0),
-                fim = if (it.isNull("fim")) 0 else it.optLong("fim", 0),
-                restante = if (it.isNull("restante")) 0 else it.optLong("restante", 0),
-                acumulado = it.optLong("acumulado", 0),
-                titulo = it.optString("titulo", ""),
-                trilha = it.optString("trilha", ""),
-                desvio = if (agoraPc > 0) System.currentTimeMillis() - agoraPc else 0,
-            )
-        }
+        val foco =
+            f?.let {
+                val agoraPc = it.optLong("agora", 0)
+                PcFoco(
+                    estado = it.optString("estado", "parado"),
+                    modo = it.optString("modo", "livre"),
+                    inicio = it.optLong("inicio", 0),
+                    fim = if (it.isNull("fim")) 0 else it.optLong("fim", 0),
+                    restante = if (it.isNull("restante")) 0 else it.optLong("restante", 0),
+                    acumulado = it.optLong("acumulado", 0),
+                    titulo = it.optString("titulo", ""),
+                    trilha = it.optString("trilha", ""),
+                    desvio = if (agoraPc > 0) System.currentTimeMillis() - agoraPc else 0,
+                )
+            }
         val lista = mutableListOf<PcAcao>()
         val arr = j.optJSONArray("acoes")
-        if (arr != null) for (i in 0 until arr.length()) {
-            val a = arr.optJSONObject(i) ?: continue
-            lista += PcAcao(
-                id = a.optString("id"),
-                aba = a.optString("aba", "estudo"),
-                titulo = a.optString("titulo"),
-                sub = a.optString("sub"),
-                icone = a.optString("icone"),
-                tipo = a.optString("tipo"),
-                ligado = if (a.has("ligado") && !a.isNull("ligado")) a.optBoolean("ligado") else null,
-            )
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val a = arr.optJSONObject(i) ?: continue
+                lista +=
+                    PcAcao(
+                        id = a.optString("id"),
+                        aba = a.optString("aba", "estudo"),
+                        titulo = a.optString("titulo"),
+                        sub = a.optString("sub"),
+                        icone = a.optString("icone"),
+                        tipo = a.optString("tipo"),
+                        ligado = if (a.has("ligado") && !a.isNull("ligado")) a.optBoolean("ligado") else null,
+                        passos = a.optJSONArray("passos")?.let { ps -> (0 until ps.length()).map { ps.optString(it) } } ?: emptyList(),
+                        musica = a.optString("musica", ""),
+                    )
+            }
         }
+
         fun int(k: String) = if (pc.has(k) && !pc.isNull(k)) pc.optInt(k) else null
-        return PcEstado(pc.optString("nome", "PC"), int("cpu"), int("ram"), int("temp"), foco, lista)
+        val cena =
+            j.optJSONObject("cena")?.let { c ->
+                val ps = c.optJSONArray("passos")
+                PcCena(
+                    id = c.optString("id"),
+                    run = c.optString("run"),
+                    titulo = c.optString("titulo"),
+                    icone = c.optString("icone", "cena"),
+                    passos =
+                        if (ps == null) {
+                            emptyList()
+                        } else {
+                            (0 until ps.length()).mapNotNull { i ->
+                                ps
+                                    .optJSONObject(
+                                        i,
+                                    )?.let { Triple(it.optString("titulo"), it.optString("estado", "espera"), it.optString("obs")) }
+                            }
+                        },
+                    terminou = !c.isNull("fim") && c.optLong("fim", 0) > 0,
+                    desfeita = c.optBoolean("desfeita"),
+                )
+            }
+        val aviso =
+            j.optJSONObject("aviso")?.let { a ->
+                PcAviso(
+                    id = a.optString("id"),
+                    nome = a.optString("nome"),
+                    ok = a.optBoolean("ok"),
+                    quando = a.optLong("quando"),
+                    passo = a.optString("passo"),
+                    tamanho = a.optString("tamanho"),
+                    estado = a.optString("estado", "novo"),
+                    caminho = a.optString("caminho"),
+                )
+            }
+        val janelas =
+            j.optJSONObject("janelas")?.let { jj ->
+                val ms = jj.optJSONArray("monitores")
+                val js = jj.optJSONArray("janelas")
+                PcJanelas(
+                    monitores =
+                        if (ms == null) {
+                            emptyList()
+                        } else {
+                            (0 until ms.length()).mapNotNull { i ->
+                                ms.optJSONObject(i)?.let {
+                                    PcRet(
+                                        it.optInt("x"),
+                                        it.optInt("y"),
+                                        it.optInt("w"),
+                                        it.optInt("h"),
+                                        it.optBoolean("principal"),
+                                        it.optBoolean("arzopa"),
+                                    )
+                                }
+                            }
+                        },
+                    janelas =
+                        if (js == null) {
+                            emptyList()
+                        } else {
+                            (0 until js.length()).mapNotNull { i ->
+                                js.optJSONObject(i)?.let {
+                                    PcJanela(
+                                        it.optString("nome"),
+                                        it.optInt("m"),
+                                        it.optInt("x"),
+                                        it.optInt("y"),
+                                        it.optInt("w"),
+                                        it.optInt("h"),
+                                        it.optBoolean("frente"),
+                                    )
+                                }
+                            }
+                        },
+                )
+            }
+        return PcEstado(pc.optString("nome", "PC"), int("cpu"), int("ram"), int("temp"), foco, lista, cena, aviso, janelas)
     }
 
     companion object {

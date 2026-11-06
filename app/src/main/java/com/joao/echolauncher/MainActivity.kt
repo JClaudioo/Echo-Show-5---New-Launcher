@@ -220,7 +220,25 @@ class MainActivity : Activity() {
         // PC Deck: Deck do PC e foco do estudo
         pc = PcDeck(this)
         deckUi = DeckUi(this, pc, music) { closeDeck() }
+        deckUi.onIrParaFoco = {
+            deckUi.abrirFoco()
+            onPcChanged()
+        }
         pc.onChange = { onPcChanged() }
+        // 4.1 · aviso do GitHub (APK compilado): baixar no PC, abrir o erro ou deixar para depois
+        findViewById<View>(R.id.apkMain).setOnClickListener {
+            val av = pc.estado?.aviso ?: return@setOnClickListener
+            if (av.estado == "baixando" || av.estado == "baixado") return@setOnClickListener
+            pc.aviso(av.id, if (av.ok) "baixar" else "abrir") { ok, erro ->
+                if (!ok) Toast.makeText(this, erro ?: "Não deu certo", Toast.LENGTH_SHORT).show()
+            }
+        }
+        findViewById<View>(R.id.apkLater).setOnClickListener {
+            val av = pc.estado?.aviso ?: return@setOnClickListener
+            avisoFechado = av.id
+            renderPcCard()
+            pc.aviso(av.id, "depois")
+        }
 
         // Receptor do Modo Casa: o launcher do S24 controla o ar e a música pela rede de casa
         val casaApi = CasaApi(
@@ -436,7 +454,49 @@ class MainActivity : Activity() {
         renderPcCard()
     }
 
+    /** Aviso que o usuário fechou ("Depois"): some na hora, sem esperar o PC. */
+    private var avisoFechado = ""
+
+    /** 4.1 · o aviso do GitHub fica no lugar do cartão PC enquanto valer. */
+    private fun renderApkCard(): Boolean {
+        val av = pc.estado?.aviso?.takeIf { pc.status == PcDeck.Status.OK && it.id != avisoFechado }
+        val card = findViewById<View>(R.id.apkCard)
+        card.visibility = if (av != null) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.pcCard).visibility = if (av != null) View.GONE else View.VISIBLE
+        if (av == null) return false
+        val label = findViewById<TextView>(R.id.apkLabel)
+        label.text = if (av.ok) "GITHUB · COMPILOU" else "GITHUB · FALHOU"
+        label.setTextColor(getColor(if (av.ok) R.color.e4_green else R.color.e4_red_text))
+        val min = ((System.currentTimeMillis() - av.quando) / 60_000).coerceAtLeast(0)
+        findViewById<TextView>(R.id.apkWhen).text = when {
+            min < 1 -> "agora"
+            min < 60 -> "há $min min"
+            else -> "há ${min / 60} h"
+        }
+        findViewById<ImageView>(R.id.apkIcon).setImageResource(if (av.ok) R.drawable.e4_apk else R.drawable.e4_xc)
+        findViewById<TextView>(R.id.apkName).text = av.nome
+        findViewById<TextView>(R.id.apkSub).text = when {
+            av.estado == "baixando" -> "Baixando no PC…"
+            av.estado == "baixado" -> "Salvo em ${av.caminho}"
+            av.estado == "erro" -> "Não baixou: ${av.passo}"
+            av.ok -> listOf("APK novo pronto", av.tamanho).filter { it.isNotBlank() }.joinToString(" · ")
+            av.passo.isNotBlank() -> "erro no passo \"${av.passo}\""
+            else -> "a compilação falhou"
+        }
+        val main = findViewById<TextView>(R.id.apkMain)
+        main.text = when {
+            av.estado == "baixando" -> "Baixando…"
+            av.estado == "baixado" -> "Pronto"
+            av.ok -> "Baixar no PC"
+            else -> "Abrir o erro no PC"
+        }
+        main.alpha = if (av.estado == "baixando" || av.estado == "baixado") 0.6f else 1f
+        main.setCompoundDrawablesRelativeWithIntrinsicBounds(if (av.ok && av.estado == "novo") R.drawable.e4_dl else 0, 0, 0, 0)
+        return true
+    }
+
     private fun renderPcCard() {
+        if (renderApkCard()) return
         val st = pc.status
         val f = pc.estado?.foco
         pcDot.setBackgroundResource(if (st == PcDeck.Status.OK) R.drawable.e4_dot_green else R.drawable.e4_dot_gray)

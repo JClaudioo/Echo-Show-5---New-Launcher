@@ -26,6 +26,8 @@ data class PcAcao(
     val passos: List<String> = emptyList(),
     /** Cenas: "pausar" quando a cena pede para pausar a música (a do Echo, o próprio Echo pausa). */
     val musica: String = "",
+    /** 4.2 · cenas: abrir a tela do foco quando a cena termina (escolhido no editor do PC). */
+    val abrirFoco: Boolean = false,
 )
 
 /** 4.1 · cena rodando no PC (passo a passo). */
@@ -397,6 +399,7 @@ class PcDeck(
                         ligado = if (a.has("ligado") && !a.isNull("ligado")) a.optBoolean("ligado") else null,
                         passos = a.optJSONArray("passos")?.let { ps -> (0 until ps.length()).map { ps.optString(it) } } ?: emptyList(),
                         musica = a.optString("musica", ""),
+                        abrirFoco = a.optBoolean("abrir_foco", false),
                     )
             }
         }

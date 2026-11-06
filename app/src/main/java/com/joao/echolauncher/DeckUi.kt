@@ -58,7 +58,7 @@ class DeckUi(
     private val focoDnd: TextView = activity.findViewById(R.id.focoDnd)
     private val focoMusic: TextView = activity.findViewById(R.id.focoMusic)
 
-    private var aba = "estudo"
+    private var aba = "cenas"
     private var codigo = ""
 
     // 4.1 · cena rodando (cartão por cima do Deck)
@@ -204,7 +204,10 @@ class DeckUi(
 
     private fun montarAbas(e: PcEstado) {
         // 4.2: a aba Janelas saiu; os atalhos de janelas ficam na faixa embaixo das cenas
-        val abas = e.acoes.map { it.aba }.distinct().filter { it != "janelas" }
+        // 4.2: sem a aba Janelas; Cenas vem primeiro, depois Estudo, Dev e Sistema
+        val abas =
+            e.acoes.map { it.aba }.distinct().filter { it != "janelas" }
+                .sortedBy { ORDEM_ABAS.indexOf(it).let { i -> if (i < 0) ORDEM_ABAS.size else i } }
         if (aba !in abas && abas.isNotEmpty()) aba = abas.first()
         tabs.removeAllViews()
         abas.forEach { a ->
@@ -340,7 +343,7 @@ class DeckUi(
     // ------------------------------------------------------------------ 4.1 · Cenas
 
     private fun gradeCenas(e: PcEstado) {
-        // 4.2: até 6 cenas (montadas no editor do PC, localhost:8771/cenas) e a faixa de janelas embaixo
+        // 4.2: até 6 cenas, montadas no editor do PC (localhost:8771/cenas)
         val cenas = e.acoes.filter { it.aba == "cenas" }.take(6)
         grid.removeAllViews()
         for (linha in 0 until 2) {
@@ -366,69 +369,8 @@ class DeckUi(
             }
             grid.addView(row)
         }
-        val atalhos = e.acoes.filter { it.aba == "janelas" }
-        if (atalhos.isNotEmpty()) {
-            grid.addView(
-                faixaJanelas(atalhos),
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(10) },
-            )
-        }
     }
 
-    /** Faixa fina com os atalhos de janelas; o Desfazer fica no canto direito. */
-    private fun faixaJanelas(atalhos: List<PcAcao>): View =
-        LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.e4_tile)
-            setPadding(dp(18), 0, dp(6), 0)
-            addView(
-                texto(12f, R.color.e4_muted).apply {
-                    text = "JANELAS"
-                    letterSpacing = 0.12f
-                    setPadding(0, 0, dp(10), 0)
-                },
-            )
-            val desfazer = atalhos.firstOrNull { it.id == "jan-desfazer" }
-            atalhos.filter { it != desfazer }.take(4).forEach { a ->
-                addView(pilulaJanela(a), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(8) })
-            }
-            addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-            if (desfazer != null) addView(pilulaJanela(desfazer), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
-        }
-
-    private fun pilulaJanela(a: PcAcao): View =
-        LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.e4_pill_soft)
-            setPadding(dp(12), 0, dp(16), 0)
-            isClickable = true
-            isFocusable = true
-            contentDescription = a.titulo
-            addView(
-                ImageView(activity).apply {
-                    setImageResource(ICONES[a.icone] ?: R.drawable.e4_split)
-                },
-                LinearLayout.LayoutParams(dp(22), dp(22)),
-            )
-            addView(
-                texto(14f, R.color.e4_ink).apply {
-                    text = CURTOS[a.id] ?: a.titulo
-                    maxLines = 1
-                    setPadding(dp(8), 0, 0, 0)
-                },
-            )
-            setOnClickListener {
-                alpha = 0.6f
-                pc.acao(a.id) { ok, erro ->
-                    alpha = 1f
-                    if (!ok) Toast.makeText(activity, erro ?: "Não deu certo", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-    /** Cena: ícone e nome em cima, o que ela faz em chips embaixo. A primeira (Modo estudo) é vermelha. */
     private fun blocoCena(
         a: PcAcao,
         vermelho: Boolean,
@@ -437,8 +379,7 @@ class DeckUi(
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(if (vermelho) R.drawable.e4_tile_red else R.drawable.e4_tile)
-            // 4.2: um pouco mais baixo, para caber a faixa de janelas embaixo
-            setPadding(dp(16), dp(12), dp(14), dp(10))
+            setPadding(dp(16), dp(14), dp(14), dp(14))
             isClickable = true
             isFocusable = true
             contentDescription = a.titulo
@@ -450,7 +391,7 @@ class DeckUi(
                         ImageView(activity).apply {
                             setImageResource(ICONES[a.icone] ?: R.drawable.e4_cena)
                             if (vermelho) imageTintList = ColorStateList.valueOf(corTexto)
-                            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+                            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
                         },
                     )
                     addView(
@@ -468,18 +409,18 @@ class DeckUi(
             )
             addView(View(activity), LinearLayout.LayoutParams(1, 0, 1f))
             val chips = FlowRow(activity, dp(5))
-            a.passos.take(4).forEach { p ->
+            a.passos.take(5).forEach { p ->
                 chips.addView(
                     TextView(activity).apply {
                         text = p
-                        textSize = 11.5f
+                        textSize = 12f
                         maxLines = 1
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                         setTextColor(if (vermelho) 0xFFFFFFFF.toInt() else activity.getColor(R.color.e4_soft))
                         setBackgroundResource(if (vermelho) R.drawable.e4_chip_on else R.drawable.e4_chipbg)
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(dp(9), 0, dp(9), 0)
-                        setHeight(dp(22))
+                        setHeight(dp(24))
                     },
                 )
             }
@@ -867,15 +808,7 @@ class DeckUi(
                 "sistema" to "Sistema",
                 "cenas" to "Cenas",
             )
-        /** Nomes curtos para a faixa de janelas (4.2). */
-        private val CURTOS =
-            mapOf(
-                "jan-lado" to "Lado a lado",
-                "jan-trocar" to "Trocar",
-                "jan-arzopa" to "Pro Arzopa",
-                "jan-max" to "Maximizar",
-                "jan-desfazer" to "Desfazer",
-            )
+        private val ORDEM_ABAS = listOf("cenas", "estudo", "dev", "sistema")
         private val TRILHAS = mapOf("dev" to "Desenvolvimento", "ingles" to "Inglês", "concurso" to "Concurso")
         private val ICONES =
             mapOf(

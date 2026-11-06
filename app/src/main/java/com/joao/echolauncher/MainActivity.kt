@@ -458,8 +458,17 @@ class MainActivity : Activity() {
     private var avisoFechado = ""
 
     /** 4.1 · o aviso do GitHub fica no lugar do cartão PC enquanto valer. */
+    /** Quando cada aviso apareceu no Echo: some sozinho depois de 3 minutos (4.2). */
+    private val avisoVisto = mutableMapOf<String, Long>()
+
     private fun renderApkCard(): Boolean {
-        val av = pc.estado?.aviso?.takeIf { pc.status == PcDeck.Status.OK && it.id != avisoFechado }
+        val agora = System.currentTimeMillis()
+        val av =
+            pc.estado?.aviso?.takeIf { pc.status == PcDeck.Status.OK && it.id != avisoFechado }?.takeIf {
+                val visto = avisoVisto.getOrPut(it.id) { agora }
+                // enquanto baixa no PC, continua na tela
+                it.estado == "baixando" || agora - visto < AVISO_MS
+            }
         val card = findViewById<View>(R.id.apkCard)
         card.visibility = if (av != null) View.VISIBLE else View.GONE
         findViewById<View>(R.id.pcCard).visibility = if (av != null) View.GONE else View.VISIBLE
@@ -903,6 +912,9 @@ class MainActivity : Activity() {
     companion object {
         /** O modo noturno vale das 00h até esta hora. */
         private const val NIGHT_END_HOUR = 8
+
+        /** O aviso do GitHub some do início depois disto (4.2). */
+        private const val AVISO_MS = 3 * 60_000L
         /** De madrugada, a tela acordada volta ao modo noturno depois disto sem toques. */
         private const val PEEK_MS = 20_000L
         /** De quanto em quanto tempo o Echo pergunta o estado ao ar. */

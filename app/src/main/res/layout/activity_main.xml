@@ -55,6 +55,7 @@
 
                         <TextView
                             android:id="@+id/clockTime"
+                            android:maxLines="1"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-black"
@@ -74,7 +75,7 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Clima: ícone, temperatura, cidade e resumo -->
+                    <!-- Clima: ícone, temperatura e cidade (4.2.1: sem o texto da previsão, que empurrava o relógio) -->
                     <LinearLayout
                         android:id="@+id/weatherCompact"
                         android:layout_width="wrap_content"
@@ -106,6 +107,15 @@
                                 android:text="--°"
                                 android:textColor="@color/e4_ink"
                                 android:textSize="34sp" />
+
+                            <ImageView
+                                android:id="@+id/weatherDrop"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginStart="6dp"
+                                android:contentDescription="Chuva chegando"
+                                android:src="@drawable/e4_gota"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -133,6 +143,7 @@
 
                         <TextView
                             android:id="@+id/weatherSummary"
+                            android:visibility="gone"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"

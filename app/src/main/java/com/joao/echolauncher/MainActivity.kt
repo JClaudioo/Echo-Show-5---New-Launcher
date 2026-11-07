@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private lateinit var weatherIcon: ImageView
     private lateinit var weatherTemp: TextView
     private lateinit var weatherSummary: TextView
+    private lateinit var weatherDrop: ImageView
 
     // Música
     private lateinit var musicBig: View
@@ -576,6 +577,7 @@ class MainActivity : Activity() {
         weatherIcon = findViewById(R.id.weatherIcon)
         weatherTemp = findViewById(R.id.weatherTemp)
         weatherSummary = findViewById(R.id.weatherSummary)
+        weatherDrop = findViewById(R.id.weatherDrop)
 
         musicBig = findViewById(R.id.musicBig)
         musicBigArt = findViewById(R.id.musicBigArt)
@@ -860,6 +862,8 @@ class MainActivity : Activity() {
         // Chuva chegando: resumo em vermelho e negrito (sem som)
         weatherSummary.setTextColor(getColor(if (data.alert) R.color.e4_red_text else R.color.e4_soft))
         weatherSummary.setTypeface(null, if (data.alert) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        // 4.2.1: o texto saiu da tela; a chuva chegando (até 2 h) vira uma gotinha vermelha ao lado da temperatura
+        weatherDrop.visibility = if (data.alert) View.VISIBLE else View.GONE
         weatherIcon.setImageResource(
             when (data.scene) {
                 WeatherScene.SUN -> R.drawable.e4_sun

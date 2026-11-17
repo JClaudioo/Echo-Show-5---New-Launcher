@@ -97,6 +97,17 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
     /** Reavalia qual sessão mostrar (prefere a que está tocando). */
     fun refresh() = pick(null)
 
+    /**
+     * Apps com sessão de mídia registrada agora. Enquanto um app vive ele mantém a sessão;
+     * quando o Android o mata por falta de memória, ela some. É assim que o launcher sabe
+     * se o Spotify continua de pé (4.3).
+     */
+    fun activePackages(): Set<String> = try {
+        msm.getActiveSessions(listenerComponent).map { it.packageName }.toSet()
+    } catch (e: SecurityException) {
+        emptySet()
+    }
+
     private fun pick(list: List<MediaController>?) {
         val sessions = list ?: try {
             msm.getActiveSessions(listenerComponent)

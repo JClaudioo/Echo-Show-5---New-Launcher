@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cartão Casa (3.1): resumo do ar, da luz e da música. Tocar num bloco abre o cartão completo. -->
+<!-- Cartão Casa (3.1): resumo do ar e da música. Tocar num bloco abre o cartão completo. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/casaPanel"
     android:layout_width="match_parent"
@@ -187,89 +187,13 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Luz (em breve) -->
-            <LinearLayout
-                android:id="@+id/casaLight"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="10dp"
-                android:layout_weight="0.75"
-                android:background="@drawable/bg_casa_light"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_bulb"
-                        android:tint="@color/text_muted" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="Luz"
-                        android:textColor="@color/text_muted"
-                        android:textSize="15sp" />
-
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:layout_marginStart="4dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="#FF8A8E95" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_bulb"
-                        android:tint="#FFC9C6C0" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Em breve"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:gravity="center"
-                        android:text="Quando a lâmpada chegar"
-                        android:textColor="@color/text_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-
             <!-- Música -->
             <LinearLayout
                 android:id="@+id/casaMusic"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="10dp"
-                android:layout_weight="1.3"
+                android:layout_weight="2.05"
                 android:background="@drawable/bg_casa_music"
                 android:clickable="true"
                 android:focusable="true"

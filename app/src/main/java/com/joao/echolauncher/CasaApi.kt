@@ -14,6 +14,7 @@ import org.json.JSONObject
  *   /ac?mode=next                   próximo modo
  *   /ac?sleep=toggle  /ac?turbo=toggle
  *   /music?cmd=play|pause|toggle|next|prev
+ *   /music?cmd=wake                 abre o Spotify no Echo (4.3) e volta para a tela inicial
  *   /music?vol=40                   volume da música (0 a 100)
  *   (3.9: "Tocar no Echo" pelo Metrolist saiu; o celular toca no Echo pelo Bluetooth)
  *   /ac?off=next|none|60|04:00      desligar o ar sozinho (3.2)
@@ -32,6 +33,9 @@ class CasaApi(
     private val acUi: AcUi,
     private val casaUi: CasaUi,
     private val music: MusicWatcher,
+    /** Spotify no Echo (4.3): o celular pergunta se está de pé e manda acordar. */
+    private val spotify: () -> Spotify,
+    private val wakeSpotify: () -> Unit,
     /** Tela apagada (modo noturno) agora? E acordar a tela (3.2.1). */
     private val isNight: () -> Boolean = { false },
     private val wake: () -> Unit = {},
@@ -202,6 +206,12 @@ class CasaApi(
             "toggle" -> music.playPause()
             "next" -> music.next()
             "prev" -> music.previous()
+            // 4.3: o Android fecha o Spotify quando o Echo fica parado; o celular manda acordar
+            "wake" -> {
+                val sp = spotify()
+                if (!sp.installed) return "o Spotify não está instalado no Echo"
+                if (!sp.alive) wakeSpotify()
+            }
             else -> return "comando desconhecido"
         }
         return null
@@ -235,6 +245,11 @@ class CasaApi(
             .put("position", music.position)
             .put("duration", music.duration)
             .put("request", JSONObject().put("state", "idle")) // compatível com o S24 antigo
+            // 4.3: estado do Spotify no Echo, para o cartão Música do celular
+            .put("spotify", JSONObject()
+                .put("installed", spotify().installed)
+                .put("alive", spotify().alive)
+                .put("opening", spotify().opening))
 
         val left = TimerStore.remaining(activity)
         val timerJson = JSONObject()
@@ -272,6 +287,5 @@ class CasaApi(
                 JSONObject().put("id", a.id).put("time", a.timeText()).put("when", whenText(at))
             } ?: JSONObject.NULL)
             .put("volume", vol)
-            .put("light", JSONObject().put("available", false))
     }
 }

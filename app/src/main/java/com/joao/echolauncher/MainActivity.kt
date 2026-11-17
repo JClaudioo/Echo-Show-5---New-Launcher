@@ -39,6 +39,11 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var music: MusicWatcher
 
+    /** Spotify no próprio Echo (4.3): saber se está de pé, acordar e segurar vivo. */
+    private lateinit var spotify: Spotify
+    /** Dia em que o Spotify já foi acordado sozinho de manhã (para fazer uma vez só). */
+    private var spotifyAcordadoEm = 0
+
     // Raízes e painéis
     private lateinit var dayRoot: ViewGroup
     private lateinit var homePage: View
@@ -70,6 +75,9 @@ class MainActivity : Activity() {
     private lateinit var musicBigPos: TextView
     private lateinit var musicBigDur: TextView
     private lateinit var musicBigPlay: ImageButton
+    private lateinit var musicBigArtLabel: TextView
+    private lateinit var musicBigOpen: TextView
+    private lateinit var musicBigControls: View
 
     // Cartão PC e barra de baixo
     private lateinit var pcDot: View
@@ -207,6 +215,7 @@ class MainActivity : Activity() {
         sensorManager = getSystemService(SensorManager::class.java)
         lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
         music = MusicWatcher(this) { onMusicChanged() }
+        spotify = Spotify(this, music)
 
         acUi = AcUi(this)
         musicUi = MusicUi(this, music) { openMusicApp() }
@@ -246,6 +255,8 @@ class MainActivity : Activity() {
             this, acUi, casaUi, music,
             isNight = { manualNight || (isNightHours() && System.currentTimeMillis() >= peekUntil) },
             wake = { wake() },
+            spotify = { spotify },
+            wakeSpotify = { acordarSpotify() },
             onAlarmsChanged = { updateAlarmTexts() },
         ) {
             // O timer mudou pelo celular: atualiza o botão e o cartão do timer
@@ -288,6 +299,7 @@ class MainActivity : Activity() {
             findViewById<View>(id).setOnClickListener { music.next() }
         }
         musicBig.setOnClickListener { onMusicCardPressed() }
+        musicBigOpen.setOnClickListener { acordarSpotify() }
 
         // Toque na tela apagada: acorda (de madrugada, só por 20 s sem toques)
         nightRoot.setOnClickListener { wake() }
@@ -587,6 +599,9 @@ class MainActivity : Activity() {
         musicBigPos = findViewById(R.id.musicBigPos)
         musicBigDur = findViewById(R.id.musicBigDur)
         musicBigPlay = findViewById(R.id.musicBigPlay)
+        musicBigArtLabel = findViewById(R.id.musicBigArtLabel)
+        musicBigOpen = findViewById(R.id.musicBigOpen)
+        musicBigControls = findViewById(R.id.musicBigControls)
         musicBigArt.clipToOutline = true
 
         pcDot = findViewById(R.id.pcDot)
@@ -627,6 +642,9 @@ class MainActivity : Activity() {
         updateNightBrightness()
         applyMode()
         renderPcCard()
+        // 4.3: de dia, segura o Spotify vivo; de madrugada solta os 300 MB dele
+        spotify.keepAlive(!isNightHours())
+        acordarSpotifyDeManha()
 
         // Recalcula "chuva em X min" com a previsão já baixada; baixa de novo a cada 30 min
         loadCachedWeather()
@@ -735,6 +753,12 @@ class MainActivity : Activity() {
                 title = "Ativar a música"
                 artist = "Toque para permitir o acesso"
             }
+            // 4.3: Spotify instalado mas fechado (o Android mata ele com o Echo parado)
+            !active && spotify.installed -> {
+                title = if (spotify.opening) "Abrindo o Spotify…" else "Spotify fechado"
+                artist = if (spotify.opening) "Já volto para esta tela" else
+                    "O Android fecha ele sozinho quando fica parado"
+            }
             !active -> {
                 title = "Nada tocando"
                 artist = "Conecte o celular pelo Bluetooth"
@@ -775,6 +799,17 @@ class MainActivity : Activity() {
         musicBigPlay.setImageResource(if (playing) R.drawable.e4_pause else R.drawable.e4_playt)
         nightPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
 
+        // 4.3: sem música e com o Spotify fechado, o cartão vira o botão "Abrir Spotify"
+        val fechado = hasPermission && !active && spotify.installed
+        musicBigOpen.visibility = if (fechado) View.VISIBLE else View.GONE
+        musicBigOpen.text = if (spotify.opening) "Abrindo…" else "Abrir Spotify"
+        musicBigOpen.isEnabled = !spotify.opening
+        musicBigOpen.alpha = if (spotify.opening) 0.6f else 1f
+        musicBigControls.visibility = if (fechado) View.GONE else View.VISIBLE
+        musicBigArtLabel.visibility = if (fechado && art == null) View.VISIBLE else View.GONE
+        musicBigArt.setBackgroundResource(if (fechado) R.drawable.e4_tile_dashed else R.drawable.e4_art)
+        musicBigArt.elevation = if (fechado) 0f else 6 * dp()
+
         applyMode()
         handler.removeCallbacks(progressTick)
         if (playing && resumed) handler.post(progressTick) else updateProgress()
@@ -800,8 +835,38 @@ class MainActivity : Activity() {
             !music.hasPermission() ->
                 startSafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "Configurações")
             music.active -> musicUi.open()
+            spotify.installed && !spotify.alive -> acordarSpotify()
             else -> openMusicApp()
         }
+    }
+
+    /**
+     * Acorda o Spotify (4.3): abre o app, espera ele subir e volta sozinho para esta tela.
+     * O cartão mostra "Abrindo…" enquanto isso.
+     */
+    private fun acordarSpotify() {
+        if (spotify.alive) {
+            musicUi.open()
+            return
+        }
+        onMusicChanged()
+        spotify.wake { subiu ->
+            music.refresh()
+            onMusicChanged()
+            if (!subiu) Toast.makeText(this, "O Spotify não abriu. Tente pela gaveta de apps.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * De manhã, quando a tela sai do modo noturno, abre o Spotify uma vez para o Echo já
+     * aparecer como caixa de som no celular sem ninguém precisar tocar nele.
+     */
+    private fun acordarSpotifyDeManha() {
+        if (isNightHours() || !spotify.installed || spotify.alive || spotify.opening) return
+        val hoje = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        if (spotifyAcordadoEm == hoje) return
+        spotifyAcordadoEm = hoje
+        spotify.wake { music.refresh(); onMusicChanged() }
     }
 
     /**

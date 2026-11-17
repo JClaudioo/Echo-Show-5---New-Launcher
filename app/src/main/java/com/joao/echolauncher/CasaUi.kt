@@ -9,7 +9,8 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Modo Casa (3.1): o atalho "Casa" da barra de cima e o cartão com ar, luz e música.
+ * Modo Casa (3.1): o atalho "Casa" da barra de cima e o cartão com ar e música.
+ * 4.3: a lâmpada saiu do projeto.
  * Botões dentro de um bloco agem na hora; tocar no resto do bloco abre o cartão completo,
  * e o "X" desse cartão volta para cá.
  */
@@ -26,7 +27,6 @@ class CasaUi(
     // Atalho da barra de cima
     private val chip: View = activity.findViewById(R.id.casaChip)
     private val pillAc: TextView = activity.findViewById(R.id.casaPillAc)
-    private val pillLight: ImageView = activity.findViewById(R.id.casaPillLight)
     private val pillMusic: TextView = activity.findViewById(R.id.casaPillMusic)
 
     // Cartão
@@ -64,11 +64,6 @@ class CasaUi(
         }
         activity.findViewById<View>(R.id.casaAcPlus).setOnClickListener {
             if (ac.configured) ac.setTarget(ac.state.target + 1) else notConfigured()
-        }
-
-        // Luz: entra na 3.2
-        activity.findViewById<View>(R.id.casaLight).setOnClickListener {
-            Toast.makeText(activity, "A luz entra quando a lâmpada chegar", Toast.LENGTH_SHORT).show()
         }
 
         // Música

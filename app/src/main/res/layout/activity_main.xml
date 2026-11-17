@@ -172,15 +172,35 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:id="@+id/musicBigArt"
+                    <FrameLayout
                         android:layout_width="88dp"
-                        android:layout_height="88dp"
-                        android:background="@drawable/e4_art"
-                        android:elevation="6dp"
-                        android:importantForAccessibility="no"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/e4_music" />
+                        android:layout_height="88dp">
+
+                        <ImageView
+                            android:id="@+id/musicBigArt"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/e4_art"
+                            android:elevation="6dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/e4_music" />
+
+                        <!-- 4.3: entra no lugar da capa quando o Spotify está fechado -->
+                        <TextView
+                            android:id="@+id/musicBigArtLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom"
+                            android:layout_marginBottom="9dp"
+                            android:elevation="7dp"
+                            android:gravity="center_horizontal"
+                            android:text="SEM MÚSICA"
+                            android:textColor="@color/e4_soft"
+                            android:textSize="9sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -242,7 +262,26 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 4.3: botão que abre o Spotify quando o Android fechou ele -->
+                        <TextView
+                            android:id="@+id/musicBigOpen"
+                            android:layout_width="wrap_content"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/e4_pill_red"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="22dp"
+                            android:text="Abrir Spotify"
+                            android:textColor="@color/e4_night"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
                         <LinearLayout
+                            android:id="@+id/musicBigControls"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -301,7 +340,7 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/e4_card"
                     android:clickable="true"
-                    android:contentDescription="Casa: ar, luz e música"
+                    android:contentDescription="Casa: ar e música"
                     android:focusable="true"
                     android:orientation="vertical"
                     android:paddingStart="18dp"
@@ -375,39 +414,6 @@
                             android:textSize="17sp" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:alpha="0.55"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:id="@+id/casaPillLight"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:contentDescription="Luz (em breve)"
-                            android:src="@drawable/e4_bulb" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:text="Luz"
-                            android:textColor="@color/e4_soft"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="em breve"
-                            android:textColor="@color/e4_ink"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"

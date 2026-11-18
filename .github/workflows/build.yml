@@ -4,6 +4,10 @@ on:
   push:
   workflow_dispatch:
 
+# Necessário para criar a "Release" com o APK
+permissions:
+  contents: write
+
 jobs:
   build:
     # Imagem fixa: já vem com o Android SDK instalado
@@ -21,7 +25,19 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Renomear APK
+        run: |
+          V=$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          echo "VERSAO=$V" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/EchoLauncher-$V.apk"
+          ls -la out
+
+      # O APK vai para "Releases" em vez de "Artifacts": não gasta a cota de
+      # artifacts do Actions (que é da conta inteira) e o arquivo fica guardado.
+      - name: Publicar versão
+        uses: softprops/action-gh-release@v2
         with:
-          name: EchoLauncher-apk
-          path: app/build/outputs/apk/release/*.apk
+          tag_name: echo-v${{ env.VERSAO }}-${{ github.run_number }}
+          name: Echo Launcher ${{ env.VERSAO }}
+          files: out/*.apk

@@ -27,7 +27,6 @@ class CasaUi(
     // Atalho da barra de cima
     private val chip: View = activity.findViewById(R.id.casaChip)
     private val pillAc: TextView = activity.findViewById(R.id.casaPillAc)
-    private val pillMusic: TextView = activity.findViewById(R.id.casaPillMusic)
 
     // 4.3.1: o cartão da tela inicial ficou largo e ganhou os botões do ar
     private val roomHome: TextView = activity.findViewById(R.id.casaRoomHome)
@@ -96,7 +95,6 @@ class CasaUi(
 
         // Ícones dos textos no tamanho certo (o XML usa o tamanho cheio do desenho)
         sizeIcon(pillAc, 14)
-        sizeIcon(pillMusic, 14)
         sizeIcon(activity.findViewById(R.id.casaSceneSleep), 18)
         sizeIcon(activity.findViewById(R.id.casaSceneOff), 18)
 
@@ -184,16 +182,11 @@ class CasaUi(
         }
 
         roomHome.text = if (s.room != null) "${s.room} °C no quarto" else "no quarto"
-        powerHome.setBackgroundResource(if (s.on) R.drawable.e4_circle_red else R.drawable.e4_circle_dark)
+        powerHome.setBackgroundResource(if (s.on) R.drawable.e4_circle_red else R.drawable.e4_circle_outline)
         powerHome.alpha = if (ac.configured) 1f else 0.45f
 
-        // Música: tocando (em vermelho) ou parada
-        pillMusic.text = when {
-            music.isPlaying && music.fromPhone -> "do celular"
-            music.isPlaying -> "tocando"
-            else -> "parada"
-        }
-        pillMusic.setTextColor(activity.getColor(if (music.isPlaying) R.color.e4_red_text else R.color.e4_muted))
+        // 4.4: a música saiu do cartão Casa — ela tem cartão próprio, com a capa.
+        // No lugar dela ficaram o despertador e o timer, preenchidos pelo MainActivity.
 
         // Cartão: título com a temperatura do quarto
         title.text = if (s.room != null) "Casa  ·  Quarto ${s.room} °C" else "Casa"

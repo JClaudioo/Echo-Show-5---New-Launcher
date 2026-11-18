@@ -46,4 +46,12 @@
     <color name="e4_red">#FFC8261B</color>
     <color name="e4_red_text">#FFB0201A</color>
     <color name="e4_green">#FF1E7A4C</color>
+    <!-- 4.4: cartões areia sobre fundo quase branco, e a mesma tela das 18h às 08h -->
+    <color name="e4_paper">#FFFBF9F6</color>
+    <color name="e4_sand">#FFEFE9E0</color>
+    <color name="e4_paper_dark">#FF0E0F12</color>
+    <color name="e4_sand_dark">#FF191B20</color>
+    <color name="e4_ink_dark">#FFF4F2EE</color>
+    <color name="e4_soft_dark">#FFA8ADB4</color>
+    <color name="e4_muted_dark">#FF8C9199</color>
 </resources>

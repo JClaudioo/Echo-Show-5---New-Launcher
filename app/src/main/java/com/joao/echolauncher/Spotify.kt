@@ -65,13 +65,21 @@ class Spotify(private val ctx: Context, private val music: MusicWatcher) {
             return
         }
         val inicio = android.os.SystemClock.elapsedRealtime()
+        var segurado = false
         val espera = object : Runnable {
             override fun run() {
                 val passou = android.os.SystemClock.elapsedRealtime() - inicio
                 val subiu = alive
-                if (subiu || passou >= TIMEOUT_MS) {
+                // Assim que a sessão aparece já vale segurar o app de pé
+                if (subiu && !segurado) {
+                    keepAlive(true)
+                    segurado = true
+                }
+                // 4.4: volta quando o Spotify subiu, mas nunca antes de ESPERA_MINIMA_MS.
+                // É o tempo de ele carregar e se anunciar na rede; sair antes disso às vezes
+                // deixava o Echo fora da lista de caixas de som do celular.
+                if ((subiu && passou >= ESPERA_MINIMA_MS) || passou >= TIMEOUT_MS) {
                     waking = false
-                    if (subiu) keepAlive(true)
                     voltarParaOLauncher()
                     done(subiu)
                 } else {
@@ -135,6 +143,7 @@ class Spotify(private val ctx: Context, private val music: MusicWatcher) {
     companion object {
         const val PKG = "com.spotify.music"
         private const val MEDIA_BROWSER = "android.media.browse.MediaBrowserService"
-        private const val TIMEOUT_MS = 12_000L
+        private const val ESPERA_MINIMA_MS = 10_000L
+        private const val TIMEOUT_MS = 15_000L
     }
 }

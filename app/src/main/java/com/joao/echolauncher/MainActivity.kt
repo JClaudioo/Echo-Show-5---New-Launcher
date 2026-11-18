@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -62,7 +63,8 @@ class MainActivity : Activity() {
     // Relógio e clima
     private lateinit var clockTime: TextView
     private lateinit var clockDate: TextView
-    private lateinit var weatherIcon: ImageView
+    private lateinit var weatherScene: WeatherSceneView
+    private lateinit var weatherDays: LinearLayout
     private lateinit var weatherTemp: TextView
     private lateinit var weatherSummary: TextView
     private lateinit var weatherDrop: ImageView
@@ -76,7 +78,9 @@ class MainActivity : Activity() {
     private lateinit var musicBigPos: TextView
     private lateinit var musicBigDur: TextView
     private lateinit var musicBigPlay: ImageButton
-    private lateinit var musicBigArtLabel: TextView
+    private lateinit var casaAlarmHome: TextView
+    private lateinit var casaAlarmSub: TextView
+    private lateinit var casaTimerHome: TextView
     private lateinit var musicBigOpen: TextView
     private lateinit var musicBigControls: View
 
@@ -95,8 +99,9 @@ class MainActivity : Activity() {
     private lateinit var pcIcon: ImageView
     private lateinit var pcLine1: TextView
     private lateinit var pcLine2: TextView
-    private lateinit var barTimer: TextView
-    private lateinit var barAlarm: TextView
+    /** 4.4: a tela inicial não tem mais barra; a lua mora no cartão do relógio. */
+    private var temaEscuro: Boolean? = null
+    private var climaAtual: WeatherData? = null
 
     // Noite
     private lateinit var nightClock: TextView
@@ -183,13 +188,12 @@ class MainActivity : Activity() {
             val left = TimerStore.remaining(this@MainActivity)
             val paused = TimerStore.isPaused(this@MainActivity)
             val active = left > 0
-            barTimer.text = when {
-                !active -> "Timer"
+            casaTimerHome.text = when {
+                !active -> "Nenhum timer"
                 paused -> "⏸ " + formatTime(left + 999)
                 else -> formatTime(left + 999)
             }
-            if (active) barTimer.setBackgroundResource(R.drawable.e4_pill_outline_red)
-            else barTimer.setBackgroundColor(0)
+            casaTimerHome.setTextColor(getColor(if (active) R.color.e4_red_text else corTexto(3)))
             if (resumed && active && !paused) handler.postDelayed(this, 1000)
         }
     }
@@ -277,16 +281,15 @@ class MainActivity : Activity() {
         casaServer.start()
         handler.postDelayed(acTick, AC_REFRESH_MS)
 
-        // Barra de baixo
+        // 4.4: sem barra de baixo. Cada função ficou no cartão a que pertence.
         findViewById<View>(R.id.btnScreen).setOnClickListener { screenOff() }
-        findViewById<View>(R.id.barCasa).setOnClickListener { casaUi.open() }
-        findViewById<View>(R.id.barDeck).setOnClickListener { openDeck() }
-        findViewById<View>(R.id.homeDots).setOnClickListener { openDeck() }
         findViewById<View>(R.id.pcCard).setOnClickListener { openDeck() }
-        barTimer.setOnClickListener { timerUi.open() }
-        barAlarm.setOnClickListener { openAlarms() }
-        // Toque longo: liga/desliga o alarme mostrado
-        barAlarm.setOnLongClickListener {
+        findViewById<View>(R.id.weatherCard).setOnClickListener { fetchWeather() }
+        casaTimerHome.setOnClickListener { timerUi.open() }
+        casaAlarmHome.setOnClickListener { openAlarms() }
+        casaAlarmSub.setOnClickListener { openAlarms() }
+        // Toque longo no alarme: liga/desliga o que está marcado
+        casaAlarmHome.setOnLongClickListener {
             homeAlarm?.let {
                 it.enabled = !it.enabled
                 AlarmStore.upsert(this, it)
@@ -296,8 +299,6 @@ class MainActivity : Activity() {
             }
             true
         }
-        listOf(R.id.barCasa, R.id.barDeck, R.id.barTimer, R.id.barAlarm).forEach { sizeIcon(findViewById(it), 24) }
-
         // Controles de música (tela inicial e noite)
         listOf(R.id.musicBigPlay, R.id.nightPlay).forEach { id ->
             findViewById<View>(id).setOnClickListener { onPlayPressed() }
@@ -341,6 +342,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        weatherScene.setRunning(false)
         unregisterReceiver(timeReceiver)
         music.stop()
         sensorManager.unregisterListener(lightListener)
@@ -596,7 +598,8 @@ class MainActivity : Activity() {
 
         clockTime = findViewById(R.id.clockTime)
         clockDate = findViewById(R.id.clockDate)
-        weatherIcon = findViewById(R.id.weatherIcon)
+        weatherScene = findViewById(R.id.weatherScene)
+        weatherDays = findViewById(R.id.weatherDays)
         weatherTemp = findViewById(R.id.weatherTemp)
         weatherSummary = findViewById(R.id.weatherSummary)
         weatherDrop = findViewById(R.id.weatherDrop)
@@ -609,7 +612,9 @@ class MainActivity : Activity() {
         musicBigPos = findViewById(R.id.musicBigPos)
         musicBigDur = findViewById(R.id.musicBigDur)
         musicBigPlay = findViewById(R.id.musicBigPlay)
-        musicBigArtLabel = findViewById(R.id.musicBigArtLabel)
+        casaAlarmHome = findViewById(R.id.casaAlarmHome)
+        casaAlarmSub = findViewById(R.id.casaAlarmSub)
+        casaTimerHome = findViewById(R.id.casaTimerHome)
         musicBigOpen = findViewById(R.id.musicBigOpen)
         musicBigControls = findViewById(R.id.musicBigControls)
         musicScrim = findViewById(R.id.musicScrim)
@@ -627,8 +632,7 @@ class MainActivity : Activity() {
         pcIcon = findViewById(R.id.pcIcon)
         pcLine1 = findViewById(R.id.pcLine1)
         pcLine2 = findViewById(R.id.pcLine2)
-        barTimer = findViewById(R.id.barTimer)
-        barAlarm = findViewById(R.id.barAlarm)
+
 
         nightClock = findViewById(R.id.nightClock)
         nightDate = findViewById(R.id.nightDate)
@@ -661,7 +665,7 @@ class MainActivity : Activity() {
         applyMode()
         renderPcCard()
         // 4.3: de dia, segura o Spotify vivo; de madrugada solta os 300 MB dele
-        spotify.keepAlive(!isNightHours())
+        spotify.keepAlive(!isSpotifyRestHours())
         acordarSpotifyDeManha()
 
         // Recalcula "chuva em X min" com a previsão já baixada; baixa de novo a cada 30 min
@@ -721,7 +725,12 @@ class MainActivity : Activity() {
         // De noite a tela de foco fica escondida (volta quando o dia acordar)
         if (night && deckUi.focoAberto) deckUi.focoPage.visibility = View.GONE
 
+        aplicarTema(isDarkHours())
+        // A cena do clima só anda com a tela inicial à vista: no Echo, CPU é dinheiro
+        weatherScene.setRunning(resumed && !night && homePage.visibility == View.VISIBLE)
+
         // Brilho da janela: mínimo à noite, baixo durante a "espiada"
+
         val lp = window.attributes
         lp.screenBrightness = when {
             night -> 0.04f
@@ -828,7 +837,6 @@ class MainActivity : Activity() {
         musicBigOpen.alpha = if (spotify.opening) 0.6f else 1f
         musicBigControls.visibility = if (fechado) View.GONE else View.VISIBLE
         musicBigBar.visibility = if (active) View.VISIBLE else View.INVISIBLE
-        musicBigArtLabel.visibility = if (fechado && art == null) View.VISIBLE else View.GONE
 
         // Linha abaixo do cartão Casa: o Echo está servindo de caixa de som?
         spotifyLine.visibility = if (spotify.installed) View.VISIBLE else View.GONE
@@ -870,7 +878,6 @@ class MainActivity : Activity() {
         musicBigDur.alpha = if (comCapa) 0.8f else 1f
         musicBigTag.setTextColor(apagado)
         musicBigTag.alpha = if (comCapa) 0.9f else 1f
-        musicBigArtLabel.setTextColor(apagado)
 
         // Setas: desenhos escuros, precisam virar brancas em cima da capa
         val tinta = if (comCapa) ColorStateList.valueOf(forte) else null
@@ -922,7 +929,7 @@ class MainActivity : Activity() {
      * aparecer como caixa de som no celular sem ninguém precisar tocar nele.
      */
     private fun acordarSpotifyDeManha() {
-        if (isNightHours() || !spotify.installed || spotify.alive || spotify.opening) return
+        if (isSpotifyRestHours() || !spotify.installed || spotify.alive || spotify.opening) return
         val hoje = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
         if (spotifyAcordadoEm == hoje) return
         spotifyAcordadoEm = hoje
@@ -948,9 +955,10 @@ class MainActivity : Activity() {
         val all = AlarmStore.all(this)
         homeAlarm = next?.first ?: all.firstOrNull()
 
-        // Botão da barra: "Alarme 07:00" (ativo) ou só "Alarme"
-        barAlarm.text = next?.let { (alarm, _) -> "Alarme ${alarm.timeText()}" } ?: "Alarme"
-        barAlarm.alpha = if (next != null) 1f else 0.7f
+        // Cartão Casa: "06:30  amanhã (qui)" ou um traço quando não há alarme
+        casaAlarmHome.text = next?.first?.timeText() ?: "—"
+        casaAlarmSub.text = next?.let { (_, quando) -> quandoTexto(quando) } ?: "Sem alarme"
+        casaAlarmHome.alpha = if (next != null) 1f else 0.6f
         nightAlarm.text = next?.first?.timeText() ?: ""
         nightAlarm.visibility = if (next != null) View.VISIBLE else View.GONE
     }
@@ -985,19 +993,136 @@ class MainActivity : Activity() {
         weatherTemp.text = "${data.temp}°"
         weatherSummary.text = data.summary
         // Chuva chegando: resumo em vermelho e negrito (sem som)
-        weatherSummary.setTextColor(getColor(if (data.alert) R.color.e4_red_text else R.color.e4_soft))
-        weatherSummary.setTypeface(null, if (data.alert) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        weatherSummary.setTextColor(getColor(if (data.alert) R.color.e4_red_text else corClima(1)))
+        weatherSummary.setTypeface(null, android.graphics.Typeface.BOLD)
         // 4.2.1: o texto saiu da tela; a chuva chegando (até 2 h) vira uma gotinha vermelha ao lado da temperatura
         weatherDrop.visibility = if (data.alert) View.VISIBLE else View.GONE
-        weatherIcon.setImageResource(
-            when (data.scene) {
-                WeatherScene.SUN -> R.drawable.e4_sun
-                WeatherScene.NIGHT -> R.drawable.e4_moonw
-                WeatherScene.CLOUD -> R.drawable.e4_cloud
-                WeatherScene.LIGHT_RAIN -> R.drawable.e4_rain
-                WeatherScene.STORM -> R.drawable.e4_storm
-            },
-        )
+        weatherScene.scene = data.scene
+        mostrarDias(data.days)
+        climaAtual = data
+    }
+
+    // ------------------------------------------------------------------ tema dia / escuro (4.4)
+
+    /**
+     * Das 18h às 08h a tela inicial inteira escurece. É diferente da **tela noturna**
+     * (só o relógio, à meia-noite): aqui é a mesma tela, com o claro e o escuro trocados.
+     */
+    private fun isDarkHours(): Boolean {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return h >= DARK_START_HOUR || h < NIGHT_END_HOUR
+    }
+
+    /**
+     * Janela em que o Spotify pode dormir: 02h às 09h. Não anda junto com o tema escuro de
+     * propósito — às 18h ou à meia-noite ele ainda é usado, e largá-lo ali seria o pior
+     * momento possível.
+     */
+    private fun isSpotifyRestHours(): Boolean {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return h >= SPOTIFY_REST_START && h < SPOTIFY_REST_END
+    }
+
+    private fun corTexto(nivel: Int): Int {
+        val escuro = temaEscuro == true
+        return when (nivel) {
+            1 -> if (escuro) R.color.e4_ink_dark else R.color.e4_ink
+            2 -> if (escuro) R.color.e4_soft_dark else R.color.e4_soft
+            else -> if (escuro) R.color.e4_muted_dark else R.color.e4_muted
+        }
+    }
+
+    /** Texto sobre a cena do clima: sempre claro na cena escura, tinta na clara. */
+    private fun corClima(nivel: Int): Int {
+        val escuro = temaEscuro == true || climaAtual?.scene == WeatherScene.NIGHT
+        return when (nivel) {
+            1 -> if (escuro) R.color.e4_ink_dark else R.color.e4_ink
+            else -> if (escuro) R.color.e4_muted_dark else R.color.e4_soft
+        }
+    }
+
+    /**
+     * Pinta a tela inicial de claro ou de escuro. Em vez de uma lista de views, cada peça
+     * do XML carrega uma etiqueta dizendo o seu papel ("cartao", "t1".."t3", "ic", "linha",
+     * "circ"), e aqui a árvore é percorrida uma vez só aplicando a cor de cada papel.
+     * Assim mexer no layout não obriga a mexer aqui.
+     */
+    private fun aplicarTema(escuro: Boolean) {
+        if (temaEscuro == escuro) return
+        temaEscuro = escuro
+
+        dayRoot.setBackgroundColor(getColor(if (escuro) R.color.e4_paper_dark else R.color.e4_paper))
+        val forte = getColor(corTexto(1))
+        val media = getColor(corTexto(2))
+        val fraca = getColor(corTexto(3))
+        val tintaIcone = android.content.res.ColorStateList.valueOf(forte)
+        val tintaIcone2 = android.content.res.ColorStateList.valueOf(fraca)
+
+        fun percorrer(v: View) {
+            when (v.tag) {
+                "cartao" -> v.setBackgroundResource(if (escuro) R.drawable.e4_card_dark else R.drawable.e4_card)
+                "circ" -> v.setBackgroundResource(if (escuro) R.drawable.e4_circle_outline_dark else R.drawable.e4_circle_outline)
+                "linha" -> v.setBackgroundResource(if (escuro) R.drawable.e4_rule_dark else R.drawable.e4_rule)
+            }
+            when {
+                v is TextView && v.tag == "t1" -> v.setTextColor(forte)
+                v is TextView && v.tag == "t2" -> v.setTextColor(media)
+                v is TextView && v.tag == "t3" -> v.setTextColor(fraca)
+                v is ImageView && v.tag == "ic" -> v.imageTintList = tintaIcone
+                v is ImageView && v.tag == "ic2" -> v.imageTintList = tintaIcone2
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) percorrer(v.getChildAt(i))
+        }
+        percorrer(homePage)
+
+        weatherScene.dark = escuro
+        climaAtual?.let { showWeather(it) }
+        onMusicChanged()
+    }
+
+    /** As três linhas de previsão ao lado da temperatura. */
+    private fun mostrarDias(days: List<DayForecast>) {
+        val escuro = temaEscuro == true || climaAtual?.scene == WeatherScene.NIGHT
+        val forte = getColor(if (escuro) R.color.e4_ink_dark else R.color.e4_ink)
+        val fraca = getColor(if (escuro) R.color.e4_muted_dark else R.color.e4_muted)
+        weatherDays.removeAllViews()
+        days.take(3).forEach { dia ->
+            val linha = LinearLayout(this)
+            linha.orientation = LinearLayout.HORIZONTAL
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.bottomMargin = (7 * dp()).toInt()
+            linha.layoutParams = lp
+
+            val nome = TextView(this)
+            nome.text = dia.label
+            nome.textSize = 12f
+            nome.setTextColor(fraca)
+            nome.setTypeface(null, android.graphics.Typeface.BOLD)
+            nome.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+
+            val temps = TextView(this)
+            temps.text = "${dia.max}°  ${dia.min}°"
+            temps.textSize = 12f
+            temps.setTextColor(forte)
+            temps.setTypeface(null, android.graphics.Typeface.BOLD)
+
+            linha.addView(nome)
+            linha.addView(temps)
+            weatherDays.addView(linha)
+        }
+    }
+
+    /** "hoje", "amanhã (qui)" ou o dia da semana, a partir do horário do alarme. */
+    private fun quandoTexto(quando: Long): String {
+        val agora = Calendar.getInstance()
+        val alvo = Calendar.getInstance().apply { timeInMillis = quando }
+        val dias = alvo.get(Calendar.DAY_OF_YEAR) - agora.get(Calendar.DAY_OF_YEAR)
+        val semana = java.text.SimpleDateFormat("EEE", java.util.Locale("pt", "BR")).format(alvo.time)
+        return when {
+            dias == 0 -> "hoje"
+            dias == 1 || dias == -364 -> "amanhã ($semana)"
+            else -> semana
+        }
     }
 
     private fun dp(): Float = resources.displayMetrics.density
@@ -1041,6 +1166,13 @@ class MainActivity : Activity() {
     companion object {
         /** O modo noturno vale das 00h até esta hora. */
         private const val NIGHT_END_HOUR = 8
+
+        /** 4.4: a tela escurece às 18h e clareia junto com o fim da tela noturna, às 08h. */
+        private const val DARK_START_HOUR = 18
+
+        /** O Spotify pode dormir das 02h às 09h — fora disso ele fica de pé. */
+        private const val SPOTIFY_REST_START = 2
+        private const val SPOTIFY_REST_END = 9
 
         /** O aviso do GitHub some do início depois disto (4.2). */
         private const val AVISO_MS = 3 * 60_000L

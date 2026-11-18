@@ -82,6 +82,7 @@ class MainActivity : Activity() {
 
     // 4.3.1: cartão da música com a capa de fundo
     private lateinit var musicScrim: View
+    private lateinit var musicNote: ImageView
     private lateinit var musicBigTag: TextView
     private lateinit var musicBigBar: View
     private lateinit var musicBigPrev: ImageButton
@@ -612,6 +613,7 @@ class MainActivity : Activity() {
         musicBigOpen = findViewById(R.id.musicBigOpen)
         musicBigControls = findViewById(R.id.musicBigControls)
         musicScrim = findViewById(R.id.musicScrim)
+        musicNote = findViewById(R.id.musicNote)
         musicBigTag = findViewById(R.id.musicBigTag)
         musicBigBar = findViewById(R.id.musicBigBar)
         musicBigPrev = findViewById(R.id.musicBigPrev)
@@ -799,18 +801,16 @@ class MainActivity : Activity() {
         if (art != null) {
             musicBigArt.setImageBitmap(art)
             musicBigArt.scaleType = ImageView.ScaleType.CENTER_CROP
-            musicBigArt.imageAlpha = 255
-            musicBigArt.setPadding(0, 0, 0, 0)
+            musicBigArt.visibility = View.VISIBLE
+            musicNote.visibility = View.GONE
             nightArt.setImageBitmap(art)
             nightArt.scaleType = ImageView.ScaleType.CENTER_CROP
             nightArt.imageTintList = null
             nightArt.clipToOutline = true
         } else {
-            musicBigArt.setImageResource(R.drawable.e4_music)
-            musicBigArt.scaleType = ImageView.ScaleType.FIT_END
-            musicBigArt.imageAlpha = 20
-            val pad = (26 * dp()).toInt()
-            musicBigArt.setPadding(pad, pad, -pad / 2, -pad / 2)
+            // Sem capa o cartão fica branco, com a nota pequena e apagada no canto
+            musicBigArt.visibility = View.GONE
+            musicNote.visibility = View.VISIBLE
             nightArt.setImageResource(R.drawable.ic_music_tile)
             nightArt.imageTintList = null
             nightArt.scaleType = ImageView.ScaleType.CENTER_INSIDE

@@ -168,7 +168,7 @@
                         android:contentDescription="Diminuir temperatura"
                         android:padding="14dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/e4_line"
+                        android:src="@drawable/ic_minus"
                         android:tag="circ" />
 
                     <ImageButton

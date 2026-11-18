@@ -1111,7 +1111,10 @@ class MainActivity : Activity() {
                 v is TextView && v.tag == "t1" -> v.setTextColor(forte)
                 v is TextView && v.tag == "t2" -> v.setTextColor(media)
                 v is TextView && v.tag == "t3" -> v.setTextColor(fraca)
-                v is TextView && v.tag == "preset" -> v.setTextColor(forte)
+                v is TextView && v.tag == "preset" -> {
+                    v.setTextColor(forte)
+                    v.compoundDrawableTintList = tintaIcone
+                }
                 v is TextView && v.tag == "preset_vermelho" -> v.setTextColor(acao)
                 v is TextView && v.tag == "vermelho" -> v.setTextColor(acao)
                 v is ImageView && v.tag == "ic" -> v.imageTintList = tintaIcone

@@ -41,17 +41,17 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginStart="28dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginEnd="400dp"
-                android:layout_marginBottom="20dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="328dp"
+                android:layout_marginBottom="16dp"
                 android:orientation="vertical">
 
                 <LinearLayout
                     android:id="@+id/casaChip"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_weight="17"
+                    android:layout_weight="40"
                     android:background="@drawable/e4_card"
                     android:clickable="true"
                     android:contentDescription="Casa: ar, despertador e timer"
@@ -104,8 +104,8 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/e4_snow"
                             android:tag="ic" />
@@ -120,7 +120,7 @@
                             android:maxLines="1"
                             android:tag="t1"
                             android:text="Ar"
-                            android:textSize="34sp" />
+                            android:textSize="28sp" />
 
                         <TextView
                             android:id="@+id/casaAcSubHome"
@@ -135,8 +135,8 @@
 
                         <ImageButton
                             android:id="@+id/casaHomeMinus"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/e4_circle_outline"
                             android:contentDescription="Diminuir a temperatura"
                             android:padding="11dp"
@@ -146,8 +146,8 @@
 
                         <ImageButton
                             android:id="@+id/casaHomePlus"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/e4_circle_outline"
                             android:contentDescription="Aumentar a temperatura"
@@ -158,8 +158,8 @@
 
                         <ImageButton
                             android:id="@+id/casaHomePower"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/e4_circle_red"
                             android:contentDescription="Liga ou desliga o ar"
@@ -246,13 +246,13 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="24dp" />
+                    android:layout_height="18dp" />
 
                 <!-- Relógio: agora tem cartão atrás, como os outros, e guarda a lua -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_weight="24"
+                    android:layout_weight="57"
                     android:background="@drawable/e4_card"
                     android:orientation="vertical"
                     android:paddingStart="20dp"
@@ -283,8 +283,8 @@
 
                         <ImageButton
                             android:id="@+id/btnScreen"
-                            android:layout_width="46dp"
-                            android:layout_height="46dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
                             android:background="@drawable/e4_circle_outline"
                             android:contentDescription="Apagar a tela (modo noturno)"
                             android:padding="12dp"
@@ -298,8 +298,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1"
-                        android:autoSizeMaxTextSize="116sp"
-                        android:autoSizeMinTextSize="48sp"
+                        android:autoSizeMaxTextSize="96sp"
+                        android:autoSizeMinTextSize="40sp"
                         android:autoSizeStepGranularity="2sp"
                         android:autoSizeTextType="uniform"
                         android:fontFamily="sans-serif-black"
@@ -326,12 +326,12 @@
 
             <!-- DIREITA: música (a capa preenche o cartão), clima (a cena é o cartão) e o PC -->
             <LinearLayout
-                android:layout_width="348dp"
+                android:layout_width="287dp"
                 android:layout_height="match_parent"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="20dp"
-                android:layout_marginEnd="28dp"
-                android:layout_marginBottom="20dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="16dp"
                 android:orientation="vertical">
 
                 <FrameLayout
@@ -354,8 +354,8 @@
 
                     <ImageView
                         android:id="@+id/musicNote"
-                        android:layout_width="92dp"
-                        android:layout_height="92dp"
+                        android:layout_width="74dp"
+                        android:layout_height="74dp"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="34dp"
                         android:layout_marginEnd="14dp"
@@ -401,7 +401,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:tag="t1"
-                            android:textSize="19sp"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -454,7 +454,7 @@
                         <TextView
                             android:id="@+id/musicBigOpen"
                             android:layout_width="match_parent"
-                            android:layout_height="54dp"
+                            android:layout_height="46dp"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/e4_pill_red"
                             android:clickable="true"
@@ -463,7 +463,7 @@
                             android:gravity="center"
                             android:text="Abrir Spotify"
                             android:textColor="@color/e4_night"
-                            android:textSize="17sp"
+                            android:textSize="15sp"
                             android:textStyle="bold"
                             android:visibility="gone" />
 
@@ -477,8 +477,8 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigPrev"
-                                android:layout_width="42dp"
-                                android:layout_height="42dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@android:color/transparent"
                                 android:contentDescription="Anterior"
                                 android:padding="11dp"
@@ -488,8 +488,8 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigPlay"
-                                android:layout_width="46dp"
-                                android:layout_height="46dp"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
                                 android:layout_marginStart="18dp"
                                 android:layout_marginEnd="18dp"
                                 android:background="@drawable/e4_circle_dark"
@@ -501,8 +501,8 @@
 
                             <ImageButton
                                 android:id="@+id/musicBigNext"
-                                android:layout_width="42dp"
-                                android:layout_height="42dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@android:color/transparent"
                                 android:contentDescription="Próxima"
                                 android:padding="11dp"
@@ -515,14 +515,14 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="16dp" />
+                    android:layout_height="12dp" />
 
                 <!-- CLIMA: a cena é o cartão. A view pinta céu, nuvens, chuva, sol, lua e o
                      véu que segura o texto; os textos ficam por cima, em views normais. -->
                 <FrameLayout
                     android:id="@+id/weatherCard"
                     android:layout_width="match_parent"
-                    android:layout_height="142dp"
+                    android:layout_height="112dp"
                     android:clickable="true"
                     android:contentDescription="Clima em Ceres"
                     android:focusable="true">
@@ -583,7 +583,7 @@
                                 android:includeFontPadding="false"
                                 android:tag="w1"
                                 android:text="--°"
-                                android:textSize="44sp" />
+                                android:textSize="36sp" />
 
                             <TextView
                                 android:id="@+id/weatherSummary"
@@ -598,7 +598,7 @@
 
                         <LinearLayout
                             android:id="@+id/weatherDays"
-                            android:layout_width="104dp"
+                            android:layout_width="86dp"
                             android:layout_height="match_parent"
                             android:gravity="center_vertical"
                             android:orientation="vertical" />
@@ -607,7 +607,7 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="16dp" />
+                    android:layout_height="12dp" />
 
                 <LinearLayout
                     android:id="@+id/pcCard"
@@ -699,7 +699,7 @@
                                 android:maxLines="1"
                                 android:tag="t1"
                                 android:text="Toque para abrir"
-                                android:textSize="17sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -898,7 +898,7 @@
             android:drawablePadding="8dp"
             android:gravity="center_vertical"
             android:textColor="@color/night_sec"
-            android:textSize="17sp" />
+            android:textSize="15sp" />
 
         <!-- Player noturno (só com música tocando) -->
         <LinearLayout
@@ -937,7 +937,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/night_red"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView

@@ -142,13 +142,63 @@ class MusicWatcher(private val ctx: Context, private val onChange: () -> Unit) {
     val mediaId: String?
         get() = controller?.metadata?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)
 
+    /**
+     * Capa do álbum (4.4.1).
+     *
+     * Nem todo app manda a imagem pronta: o Spotify costuma mandar só o **endereço** dela,
+     * para não empurrar um bitmap pela ponte entre processos a cada música. Por isso aqui
+     * tentamos as duas formas — primeiro a imagem, depois o endereço, que é buscado numa
+     * thread e guardado até a música mudar.
+     */
     val art: Bitmap?
         get() {
             val m = controller?.metadata ?: return null
-            return m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            val pronta = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART)
                 ?: m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            if (pronta != null) return pronta
+
+            val endereco = m.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+                ?: m.getString(MediaMetadata.METADATA_KEY_ART_URI)
+                ?: m.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+                ?: return null
+            return capaDoEndereco(endereco)
         }
+
+    private var capaEndereco: String? = null
+    private var capaBitmap: Bitmap? = null
+    private var baixandoCapa = false
+
+    /**
+     * Devolve a capa já guardada, ou começa a buscar e devolve null — quando ela chega,
+     * [onChange] redesenha o cartão. Guarda inclusive a falha, para não ficar tentando
+     * a mesma imagem sem parar.
+     */
+    private fun capaDoEndereco(endereco: String): Bitmap? {
+        if (endereco == capaEndereco) return capaBitmap
+        if (baixandoCapa) return null
+        baixandoCapa = true
+        Thread {
+            val bmp = runCatching {
+                if (endereco.startsWith("http")) {
+                    val conn = java.net.URL(endereco).openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 6000
+                    conn.readTimeout = 6000
+                    conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                } else {
+                    ctx.contentResolver.openInputStream(android.net.Uri.parse(endereco))
+                        ?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                }
+            }.getOrNull()
+            main.post {
+                capaEndereco = endereco
+                capaBitmap = bmp
+                baixandoCapa = false
+                onChange()
+            }
+        }.start()
+        return null
+    }
 
     /** Duração em ms (0 se desconhecida). */
     val duration: Long

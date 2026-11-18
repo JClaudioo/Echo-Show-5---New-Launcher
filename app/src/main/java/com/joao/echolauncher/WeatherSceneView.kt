@@ -5,7 +5,9 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Path.Direction
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
 import android.util.AttributeSet
@@ -59,6 +61,7 @@ class WeatherSceneView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
+    private val recorte = Path()
     private val nuvemAlta = Path()
     private val nuvemBaixa = Path()
     private val raio = Path()
@@ -82,6 +85,11 @@ class WeatherSceneView @JvmOverloads constructor(
 
     /** As duas faixas de nuvem, em curvas largas que lembram o céu carregado. */
     private fun construirNuvens(w: Float, h: Float) {
+        // 4.4.2: a cena é o cartão, então ela precisa ter o canto do cartão.
+        // Sem isso o céu era pintado até a quina e o arredondado sumia.
+        recorte.reset()
+        recorte.addRoundRect(RectF(0f, 0f, w, h), CANTO, CANTO, Direction.CW)
+
         nuvemBaixa.reset()
         nuvemBaixa.moveTo(0f, 0f)
         nuvemBaixa.lineTo(w, 0f)
@@ -149,6 +157,7 @@ class WeatherSceneView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         if (!shadersProntos) prepararShaders(w, h)
+        canvas.clipPath(recorte)
         val t = if (running) (SystemClock.uptimeMillis() - inicio) / 1000f else 0f
 
         // céu
@@ -279,6 +288,8 @@ class WeatherSceneView @JvmOverloads constructor(
     }
 
     companion object {
+        /** Mesmo raio do e4_card, para o clima combinar com os outros cartões. */
+        private const val CANTO = 24f * 1.22f
         private const val QUADRO_CHUVA = 66L
         private const val QUADRO_CALMO = 250L
     }

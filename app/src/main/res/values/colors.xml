@@ -54,4 +54,9 @@
     <color name="e4_ink_dark">#FFF4F2EE</color>
     <color name="e4_soft_dark">#FFA8ADB4</color>
     <color name="e4_muted_dark">#FF8C9199</color>
+    <!-- 4.4.2: escala do tema escuro fechada. O vermelho do escuro é mais claro e mais
+         saturado para aguentar o fundo preto, e só aparece em ação ou alerta. -->
+    <color name="e4_red_dark">#FFFF5146</color>
+    <color name="e4_green_dark">#FF3FA06B</color>
+    <color name="scrim_dark">#D90A0B0D</color>
 </resources>

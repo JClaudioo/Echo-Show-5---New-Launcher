@@ -49,4 +49,21 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
+    <!-- 4.4.2: botão de contorno dos atalhos do painel Casa -->
+    <style name="E4Preset">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/e4_pill_outline</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:tag">preset</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <!-- 4.4.2: o mesmo botão, com o texto em vermelho (cancelar e apagar) -->
+    <style name="E4PresetVermelho" parent="E4Preset">
+        <item name="android:tag">preset_vermelho</item>
+    </style>
 </resources>

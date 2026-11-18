@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cartão Casa (3.1): resumo do ar e da música. Tocar num bloco abre o cartão completo. -->
+<!--
+  Painel Casa.
+  4.4.2: refeito na mesma escala de cor da tela inicial (papel, areia, tinta) — antes ele
+  usava a paleta antiga e por isso a fonte ficava de uma cor aqui e de outra no resto.
+  A música saiu: ela tem cartão próprio na tela inicial, com a capa. No lugar dela
+  entraram o timer e o despertador, três cartões do mesmo tamanho.
+  As cores vêm das tags (cartao, t1..t3, ic, ic2, linha, preset, vermelho, folha, veu, barra):
+  o aplicarTema() do MainActivity passa uma vez na árvore e pinta tudo.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/casaPanel"
     android:layout_width="match_parent"
@@ -7,36 +15,38 @@
     android:background="@color/scrim"
     android:clickable="true"
     android:focusable="true"
+    android:tag="veu"
     android:visibility="gone">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginStart="60dp"
+        android:layout_marginStart="56dp"
         android:layout_marginTop="12dp"
-        android:layout_marginEnd="60dp"
+        android:layout_marginEnd="56dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_panel"
+        android:background="@drawable/e4_sheet"
         android:clickable="true"
         android:orientation="vertical"
         android:paddingStart="18dp"
         android:paddingTop="8dp"
         android:paddingEnd="18dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="10dp"
+        android:tag="folha">
 
         <!-- Cabeçalho -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="46dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_home"
-                android:tint="@color/ac" />
+                android:src="@drawable/e4_home"
+                android:tag="ic" />
 
             <TextView
                 android:id="@+id/casaTitle"
@@ -44,87 +54,74 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:tag="t1"
                 android:text="Casa"
-                android:textColor="@color/text_primary"
-                android:textSize="19sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/casaClose"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_round_btn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/e4_circle_outline"
                 android:contentDescription="Fechar"
-                android:padding="14dp"
+                android:padding="12dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_close"
-                android:tint="@color/text_secondary" />
+                android:src="@drawable/e4_xc"
+                android:tag="circ" />
         </LinearLayout>
 
-        <!-- Os três blocos -->
+        <!-- Os três cartões -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:layout_weight="1"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <!-- Ar -->
+            <!-- AR CONDICIONADO -->
             <LinearLayout
                 android:id="@+id/casaAc"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/bg_casa_ac"
+                android:background="@drawable/e4_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="14dp"
+                android:tag="cartao">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.1"
+                        android:tag="t3"
+                        android:text="AR CONDICIONADO"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
                     <ImageView
                         android:id="@+id/casaAcIcon"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_snow"
-                        android:tint="@color/text_muted" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="Ar"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="15sp" />
-
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:layout_marginStart="4dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="@color/text_muted" />
-
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <ImageButton
-                        android:id="@+id/casaAcPower"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_power_off"
-                        android:contentDescription="Liga ou desliga o ar"
-                        android:padding="11dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_power" />
+                        android:src="@drawable/e4_snow"
+                        android:tag="ic2" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -138,196 +135,335 @@
                         android:id="@+id/casaAcTemp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="sans-serif-black"
                         android:includeFontPadding="false"
+                        android:tag="t1"
                         android:text="23°"
-                        android:textColor="@color/text_primary"
-                        android:textSize="40sp" />
+                        android:textSize="44sp" />
 
                     <TextView
                         android:id="@+id/casaAcSub"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
+                        android:tag="t3"
                         android:text="Conectando…"
-                        android:textColor="@color/text_muted"
-                        android:textSize="13sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="46dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <ImageButton
                         android:id="@+id/casaAcMinus"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_btn"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/e4_circle_outline"
                         android:contentDescription="Diminuir temperatura"
-                        android:padding="12dp"
+                        android:padding="14dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_minus"
-                        android:tint="@color/text_primary" />
+                        android:src="@drawable/e4_line"
+                        android:tag="circ" />
 
                     <ImageButton
                         android:id="@+id/casaAcPlus"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_btn"
+                        android:background="@drawable/e4_circle_outline"
                         android:contentDescription="Aumentar temperatura"
-                        android:padding="12dp"
+                        android:padding="14dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_plus"
-                        android:tint="@color/text_primary" />
+                        android:src="@drawable/e4_plus"
+                        android:tag="circ" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <ImageButton
+                        android:id="@+id/casaAcPower"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/e4_circle_outline"
+                        android:contentDescription="Liga ou desliga o ar"
+                        android:padding="13dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/e4_power"
+                        android:tag="circ" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Música -->
+            <!-- TIMER -->
             <LinearLayout
-                android:id="@+id/casaMusic"
+                android:id="@+id/casaTimerCard"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="10dp"
-                android:layout_weight="2.05"
-                android:background="@drawable/bg_casa_music"
-                android:clickable="true"
-                android:focusable="true"
+                android:layout_weight="1"
+                android:background="@drawable/e4_card"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="14dp"
+                android:tag="cartao">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:id="@+id/casaMusicArt"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_music_art"
-                        android:contentDescription="@string/album_art"
-                        android:scaleType="center"
-                        android:src="@drawable/ic_music"
-                        android:tint="@color/music_sec" />
-
-                    <LinearLayout
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/casaMusicTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Nada tocando"
-                            android:textColor="@color/music_text"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/casaMusicArtist"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/music_sec"
-                            android:textSize="12sp" />
-                    </LinearLayout>
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.1"
+                        android:tag="t3"
+                        android:text="TIMER"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="@color/music_accent" />
+                        android:src="@drawable/e4_timer"
+                        android:tag="ic2" />
                 </LinearLayout>
 
+                <!-- Parado: só o convite -->
                 <LinearLayout
+                    android:id="@+id/painelTimerParado"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:orientation="horizontal">
+                    android:orientation="vertical">
 
-                    <ImageButton
-                        android:id="@+id/casaMusicPrev"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_music_btn"
-                        android:contentDescription="@string/previous"
-                        android:padding="12dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_prev"
-                        android:tint="@color/music_text" />
-
-                    <ImageButton
-                        android:id="@+id/casaMusicPlay"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="14dp"
-                        android:layout_marginEnd="14dp"
-                        android:background="@drawable/bg_music_play"
-                        android:contentDescription="@string/play_pause"
-                        android:padding="14dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_play"
-                        android:tint="@color/music_bg" />
-
-                    <ImageButton
-                        android:id="@+id/casaMusicNext"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_music_btn"
-                        android:contentDescription="@string/next"
-                        android:padding="12dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_next"
-                        android:tint="@color/music_text" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="t2"
+                        android:text="Escolha um tempo"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Onde tocar: Echo ou celular (o celular entra com o app do S24) -->
+                <!-- Rodando: a contagem -->
+                <LinearLayout
+                    android:id="@+id/painelTimerRodando"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/painelTimerTempo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="40sp"
+                        android:autoSizeMinTextSize="22sp"
+                        android:autoSizeTextType="uniform"
+                        android:fontFamily="sans-serif-black"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:tag="t1"
+                        android:text="00:00" />
+
+                    <TextView
+                        android:id="@+id/painelTimerSub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:tag="t3"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/painelTimerBarra"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="12dp"
+                        android:max="1000"
+                        android:progressDrawable="@drawable/e4_progress"
+                        android:tag="barra" />
+                </LinearLayout>
+
+                <!-- Atalhos de tempo (somem com o timer rodando) -->
+                <LinearLayout
+                    android:id="@+id/painelTimerPresets"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/painelTimer5"
+                            style="@style/E4Preset"
+                            android:text="5 min" />
+
+                        <TextView
+                            android:id="@+id/painelTimer10"
+                            style="@style/E4Preset"
+                            android:layout_marginStart="8dp"
+                            android:text="10 min" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/painelTimer15"
+                            style="@style/E4Preset"
+                            android:text="15 min" />
+
+                        <TextView
+                            android:id="@+id/painelTimer30"
+                            style="@style/E4Preset"
+                            android:layout_marginStart="8dp"
+                            android:text="30 min" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/painelTimerOutro"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:tag="vermelho"
+                        android:text="Outro tempo"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Pausar e cancelar (só com o timer rodando) -->
+                <LinearLayout
+                    android:id="@+id/painelTimerBotoes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/painelTimerPausar"
+                        style="@style/E4Preset"
+                        android:text="Pausar" />
+
+                    <TextView
+                        android:id="@+id/painelTimerCancelar"
+                        style="@style/E4PresetVermelho"
+                        android:layout_marginStart="8dp"
+                        android:text="Cancelar" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- DESPERTADOR -->
+            <LinearLayout
+                android:id="@+id/casaAlarmCard"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/e4_card"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="14dp"
+                android:tag="cartao">
+
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_seg"
-                    android:orientation="horizontal"
-                    android:padding="4dp">
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/casaPlayEcho"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_seg_on"
-                        android:gravity="center"
-                        android:text="Echo"
-                        android:textColor="@color/music_bg"
-                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.1"
+                        android:tag="t3"
+                        android:text="DESPERTADOR"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/casaPlayPhone"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_seg_off"
-                        android:gravity="center"
-                        android:text="Celular"
-                        android:textColor="@color/music_sec"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/e4_alarm"
+                        android:tag="ic2" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/painelAlarmeHora"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="sans-serif-black"
+                    android:includeFontPadding="false"
+                    android:tag="t1"
+                    android:text="—"
+                    android:textSize="40sp" />
+
+                <TextView
+                    android:id="@+id/painelAlarmeQuando"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:tag="t3"
+                    android:text="Sem alarme"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/e4_rule"
+                    android:tag="linha" />
+
+                <LinearLayout
+                    android:id="@+id/painelAlarmeLista"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingTop="4dp" />
+
+                <TextView
+                    android:id="@+id/painelAlarmeNovo"
+                    style="@style/E4Preset"
+                    android:layout_width="match_parent"
+                    android:text="Novo alarme" />
             </LinearLayout>
         </LinearLayout>
 
@@ -335,60 +471,58 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Cenas"
-                android:textColor="@color/text_muted"
-                android:textSize="13sp" />
-
-            <TextView
                 android:id="@+id/casaSceneSleep"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_pill_btn"
-                android:drawableStart="@drawable/ic_moon"
+                android:layout_height="40dp"
+                android:background="@drawable/e4_pill_outline"
+                android:clickable="true"
+                android:drawableStart="@drawable/e4_moon"
                 android:drawablePadding="8dp"
-                android:drawableTint="@color/accent"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="18dp"
+                android:tag="preset"
                 android:text="Dormir"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/casaSceneOff"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="10dp"
-                android:background="@drawable/bg_pill_btn"
-                android:drawableStart="@drawable/ic_power"
+                android:background="@drawable/e4_pill_outline"
+                android:clickable="true"
+                android:drawableStart="@drawable/e4_power"
                 android:drawablePadding="8dp"
-                android:drawableTint="@color/text_secondary"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="18dp"
+                android:tag="preset"
                 android:text="Desligar tudo"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/casaLink"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:gravity="end"
                 android:maxLines="1"
+                android:tag="t3"
                 android:text="S24 · em breve"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

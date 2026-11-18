@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -87,6 +88,9 @@ class MainActivity : Activity() {
     // 4.3.1: cartão da música com a capa de fundo
     private lateinit var musicScrim: View
     private lateinit var musicNote: ImageView
+    private lateinit var musicBlur: ImageView
+    private var capaDesfocadaDe: Bitmap? = null
+    private var capaDesfocada: Bitmap? = null
     private lateinit var musicBigTag: TextView
     private lateinit var musicBigBar: View
     private lateinit var musicBigPrev: ImageButton
@@ -193,7 +197,7 @@ class MainActivity : Activity() {
                 paused -> "⏸ " + formatTime(left + 999)
                 else -> formatTime(left + 999)
             }
-            casaTimerHome.setTextColor(getColor(if (active) R.color.e4_red_text else corTexto(3)))
+            casaTimerHome.setTextColor(getColor(if (active) corAcao() else corTexto(3)))
             if (resumed && active && !paused) handler.postDelayed(this, 1000)
         }
     }
@@ -238,7 +242,18 @@ class MainActivity : Activity() {
             handler.post(timerTick)
         }
 
-        casaUi = CasaUi(this, acUi, musicUi, music, { openMusicApp() }, { screenOff() })
+        casaUi = CasaUi(
+            this, acUi, music,
+            escuro = { temaEscuro == true },
+            quandoTexto = { quando -> quandoTexto(quando) },
+            abrirAlarmes = { openAlarms() },
+            mudou = {
+                handler.removeCallbacks(timerTick)
+                handler.post(timerTick)
+                updateAlarmTexts()
+            },
+            screenOff = { screenOff() },
+        )
         acUi.onChange = { casaUi.render() }
 
         // PC Deck: Deck do PC e foco do estudo
@@ -500,7 +515,7 @@ class MainActivity : Activity() {
         if (av == null) return false
         val label = findViewById<TextView>(R.id.apkLabel)
         label.text = if (av.ok) "GITHUB · COMPILOU" else "GITHUB · FALHOU"
-        label.setTextColor(getColor(if (av.ok) R.color.e4_green else R.color.e4_red_text))
+        label.setTextColor(getColor(if (av.ok) corVerde() else corAcao()))
         val min = ((System.currentTimeMillis() - av.quando) / 60_000).coerceAtLeast(0)
         findViewById<TextView>(R.id.apkWhen).text = when {
             min < 1 -> "agora"
@@ -619,6 +634,7 @@ class MainActivity : Activity() {
         musicBigControls = findViewById(R.id.musicBigControls)
         musicScrim = findViewById(R.id.musicScrim)
         musicNote = findViewById(R.id.musicNote)
+        musicBlur = findViewById(R.id.musicBlur)
         musicBigTag = findViewById(R.id.musicBigTag)
         musicBigBar = findViewById(R.id.musicBigBar)
         musicBigPrev = findViewById(R.id.musicBigPrev)
@@ -809,16 +825,18 @@ class MainActivity : Activity() {
         val art = music.art
         if (art != null) {
             musicBigArt.setImageBitmap(art)
-            musicBigArt.scaleType = ImageView.ScaleType.CENTER_CROP
             musicBigArt.visibility = View.VISIBLE
+            musicBlur.setImageBitmap(desfocar(art))
+            musicBlur.visibility = View.VISIBLE
             musicNote.visibility = View.GONE
             nightArt.setImageBitmap(art)
             nightArt.scaleType = ImageView.ScaleType.CENTER_CROP
             nightArt.imageTintList = null
             nightArt.clipToOutline = true
         } else {
-            // Sem capa o cartão fica branco, com a nota pequena e apagada no canto
+            // Sem capa não há o que desfocar: o cartão volta a ser areia, com a nota no canto
             musicBigArt.visibility = View.GONE
+            musicBlur.visibility = View.GONE
             musicNote.visibility = View.VISIBLE
             nightArt.setImageResource(R.drawable.ic_music_tile)
             nightArt.imageTintList = null
@@ -862,6 +880,22 @@ class MainActivity : Activity() {
      * escuro. Sem capa, ele volta a ser um cartão branco igual aos do PC e do Casa, com a nota
      * em marca-d'água — nada de quadrado vazio no meio da tela.
      */
+    /**
+     * Desfoque barato da capa (4.4.2): encolhe para 16x16 e estica de volta com filtro.
+     * O resultado é indistinguível de um desfoque de verdade neste tamanho, e custa quase
+     * nada — o Echo não tem CPU para um desfoque gaussiano a cada troca de música.
+     * Guarda o resultado até a capa mudar.
+     */
+    private fun desfocar(capa: Bitmap): Bitmap {
+        capaDesfocada?.let { if (capaDesfocadaDe === capa) return it }
+        val mini = Bitmap.createScaledBitmap(capa, 16, 16, true)
+        val borrada = Bitmap.createScaledBitmap(mini, 160, 160, true)
+        if (mini !== borrada) mini.recycle()
+        capaDesfocadaDe = capa
+        capaDesfocada = borrada
+        return borrada
+    }
+
     private fun aplicarPeleDaMusica(comCapa: Boolean) {
         musicScrim.visibility = if (comCapa) View.VISIBLE else View.GONE
 
@@ -993,7 +1027,7 @@ class MainActivity : Activity() {
         weatherTemp.text = "${data.temp}°"
         weatherSummary.text = data.summary
         // Chuva chegando: resumo em vermelho e negrito (sem som)
-        weatherSummary.setTextColor(getColor(if (data.alert) R.color.e4_red_text else corClima(1)))
+        weatherSummary.setTextColor(getColor(if (data.alert) corAcao() else corClima(1)))
         weatherSummary.setTypeface(null, android.graphics.Typeface.BOLD)
         // 4.2.1: o texto saiu da tela; a chuva chegando (até 2 h) vira uma gotinha vermelha ao lado da temperatura
         weatherDrop.visibility = if (data.alert) View.VISIBLE else View.GONE
@@ -1055,6 +1089,7 @@ class MainActivity : Activity() {
         val forte = getColor(corTexto(1))
         val media = getColor(corTexto(2))
         val fraca = getColor(corTexto(3))
+        val acao = getColor(corAcao())
         val tintaIcone = android.content.res.ColorStateList.valueOf(forte)
         val tintaIcone2 = android.content.res.ColorStateList.valueOf(fraca)
 
@@ -1063,22 +1098,43 @@ class MainActivity : Activity() {
                 "cartao" -> v.setBackgroundResource(if (escuro) R.drawable.e4_card_dark else R.drawable.e4_card)
                 "circ" -> v.setBackgroundResource(if (escuro) R.drawable.e4_circle_outline_dark else R.drawable.e4_circle_outline)
                 "linha" -> v.setBackgroundResource(if (escuro) R.drawable.e4_rule_dark else R.drawable.e4_rule)
+                "folha" -> v.setBackgroundResource(if (escuro) R.drawable.e4_sheet_dark else R.drawable.e4_sheet)
+                "veu" -> v.setBackgroundColor(getColor(if (escuro) R.color.scrim_dark else R.color.scrim))
+                "preset", "preset_vermelho" ->
+                    v.setBackgroundResource(if (escuro) R.drawable.e4_pill_outline_dark else R.drawable.e4_pill_outline)
+                "barra" -> if (v is ProgressBar) {
+                    v.progressDrawable = getDrawable(if (escuro) R.drawable.e4_progress_dark else R.drawable.e4_progress)
+                    v.max = 1000
+                }
             }
             when {
                 v is TextView && v.tag == "t1" -> v.setTextColor(forte)
                 v is TextView && v.tag == "t2" -> v.setTextColor(media)
                 v is TextView && v.tag == "t3" -> v.setTextColor(fraca)
+                v is TextView && v.tag == "preset" -> v.setTextColor(forte)
+                v is TextView && v.tag == "preset_vermelho" -> v.setTextColor(acao)
+                v is TextView && v.tag == "vermelho" -> v.setTextColor(acao)
                 v is ImageView && v.tag == "ic" -> v.imageTintList = tintaIcone
                 v is ImageView && v.tag == "ic2" -> v.imageTintList = tintaIcone2
+                v is ImageView && v.tag == "circ" -> v.imageTintList = tintaIcone
             }
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) percorrer(v.getChildAt(i))
         }
-        percorrer(homePage)
+        // 4.4.2: a escala vale para a tela inicial e para os painéis (Casa, Deck, foco),
+        // que antes ficavam com a paleta antiga e por isso tinham outra cor de fonte.
+        percorrer(findViewById(R.id.root))
 
         weatherScene.dark = escuro
         climaAtual?.let { showWeather(it) }
         onMusicChanged()
+        // os botões que mudam de cor por estado (ar ligado, alarme ativo) se repintam aqui
+        if (::casaUi.isInitialized) casaUi.render()
     }
+
+    /** O vermelho da ação e do alerta. No escuro ele clareia para aguentar o fundo preto. */
+    private fun corAcao() = if (temaEscuro == true) R.color.e4_red_dark else R.color.e4_red_text
+
+    private fun corVerde() = if (temaEscuro == true) R.color.e4_green_dark else R.color.e4_green
 
     /** As três linhas de previsão ao lado da temperatura. */
     private fun mostrarDias(days: List<DayForecast>) {

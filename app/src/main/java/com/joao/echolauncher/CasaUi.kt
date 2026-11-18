@@ -29,6 +29,11 @@ class CasaUi(
     private val pillAc: TextView = activity.findViewById(R.id.casaPillAc)
     private val pillMusic: TextView = activity.findViewById(R.id.casaPillMusic)
 
+    // 4.3.1: o cartão da tela inicial ficou largo e ganhou os botões do ar
+    private val roomHome: TextView = activity.findViewById(R.id.casaRoomHome)
+    private val acSubHome: TextView = activity.findViewById(R.id.casaAcSubHome)
+    private val powerHome: ImageButton = activity.findViewById(R.id.casaHomePower)
+
     // Cartão
     private val panel: View = activity.findViewById(R.id.casaPanel)
     private val title: TextView = activity.findViewById(R.id.casaTitle)
@@ -52,6 +57,15 @@ class CasaUi(
 
     init {
         chip.setOnClickListener { open() }
+
+        // 4.3.1: −, + e liga/desliga direto na tela inicial, sem abrir o painel
+        powerHome.setOnClickListener { if (ac.configured) acUi.togglePower() else notConfigured() }
+        activity.findViewById<View>(R.id.casaHomeMinus).setOnClickListener {
+            if (ac.configured) ac.setTarget(ac.state.target - 1) else notConfigured()
+        }
+        activity.findViewById<View>(R.id.casaHomePlus).setOnClickListener {
+            if (ac.configured) ac.setTarget(ac.state.target + 1) else notConfigured()
+        }
 
         panel.setOnClickListener { close() }
         activity.findViewById<View>(R.id.casaClose).setOnClickListener { close() }
@@ -149,17 +163,29 @@ class CasaUi(
         val s = ac.state
         val link = ac.link
 
-        // Atalho: pílula do ar
+        // 4.3.1: o cartão largo mostra a temperatura em letra grande e o resto numa linha ao lado
         val acText = when {
-            link == AirConditioner.Link.NOT_CONFIGURED -> "Configurar"
-            link == AirConditioner.Link.OFFLINE && ac.lastUpdate == 0L -> "Sem conexão"
+            link == AirConditioner.Link.NOT_CONFIGURED -> "—"
+            link == AirConditioner.Link.OFFLINE && ac.lastUpdate == 0L -> "—"
             link == AirConditioner.Link.UNKNOWN -> "Ar"
-            s.on -> "${s.target}° ${s.modeLabel()}"
-            else -> "Desligado"
+            s.on -> "${s.target}°"
+            else -> "Off"
         }
-        // 4.0: cartão Casa da tela inicial (modelo 4): só o valor, em tinta escura; apagado quando desligado
         pillAc.text = acText
         pillAc.setTextColor(activity.getColor(if (s.on) R.color.e4_ink else R.color.e4_muted))
+
+        val desligaAs = if (s.on) AcOffTimer.label(activity) else ""
+        acSubHome.text = when {
+            link == AirConditioner.Link.NOT_CONFIGURED -> "Toque para configurar o ar"
+            link == AirConditioner.Link.OFFLINE && ac.lastUpdate == 0L -> "Sem conexão com o ar"
+            !s.on -> "Ar desligado"
+            desligaAs.isNotBlank() -> "${s.modeLabel()} · ${s.fanLabel()}\nDesliga sozinho às $desligaAs"
+            else -> "${s.modeLabel()} · ventilador ${s.fanLabel().lowercase()}"
+        }
+
+        roomHome.text = if (s.room != null) "${s.room} °C no quarto" else "no quarto"
+        powerHome.setBackgroundResource(if (s.on) R.drawable.e4_circle_red else R.drawable.e4_circle_dark)
+        powerHome.alpha = if (ac.configured) 1f else 0.45f
 
         // Música: tocando (em vermelho) ou parada
         pillMusic.text = when {

@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.ColorStateList
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -78,6 +79,14 @@ class MainActivity : Activity() {
     private lateinit var musicBigArtLabel: TextView
     private lateinit var musicBigOpen: TextView
     private lateinit var musicBigControls: View
+
+    // 4.3.1: cartão da música com a capa de fundo
+    private lateinit var musicScrim: View
+    private lateinit var musicBigTag: TextView
+    private lateinit var musicBigBar: View
+    private lateinit var musicBigPrev: ImageButton
+    private lateinit var musicBigNext: ImageButton
+    private lateinit var spotifyLine: TextView
 
     // Cartão PC e barra de baixo
     private lateinit var pcDot: View
@@ -602,7 +611,14 @@ class MainActivity : Activity() {
         musicBigArtLabel = findViewById(R.id.musicBigArtLabel)
         musicBigOpen = findViewById(R.id.musicBigOpen)
         musicBigControls = findViewById(R.id.musicBigControls)
-        musicBigArt.clipToOutline = true
+        musicScrim = findViewById(R.id.musicScrim)
+        musicBigTag = findViewById(R.id.musicBigTag)
+        musicBigBar = findViewById(R.id.musicBigBar)
+        musicBigPrev = findViewById(R.id.musicBigPrev)
+        musicBigNext = findViewById(R.id.musicBigNext)
+        spotifyLine = findViewById(R.id.spotifyLine)
+        // A capa preenche o cartão: recorta nos cantos arredondados do fundo
+        musicBig.clipToOutline = true
 
         pcDot = findViewById(R.id.pcDot)
         pcStatus = findViewById(R.id.pcStatus)
@@ -776,11 +792,14 @@ class MainActivity : Activity() {
         nightTitle.text = title
         nightArtist.text = artist
 
-        // Capa do álbum; sem capa (Bluetooth do celular costuma não mandar), a nota do modelo 4
+        // 4.3.1: a capa do álbum preenche o cartão inteiro. O Spotify rodando no Echo manda a
+        // capa junto com o título; o celular pelo Bluetooth não manda, e aí o cartão fica branco
+        // como os outros, com a nota bem apagada no canto.
         val art = music.art
         if (art != null) {
             musicBigArt.setImageBitmap(art)
             musicBigArt.scaleType = ImageView.ScaleType.CENTER_CROP
+            musicBigArt.imageAlpha = 255
             musicBigArt.setPadding(0, 0, 0, 0)
             nightArt.setImageBitmap(art)
             nightArt.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -788,13 +807,15 @@ class MainActivity : Activity() {
             nightArt.clipToOutline = true
         } else {
             musicBigArt.setImageResource(R.drawable.e4_music)
-            musicBigArt.scaleType = ImageView.ScaleType.FIT_CENTER
-            val pad = (32 * dp()).toInt()
-            musicBigArt.setPadding(pad, pad, pad, pad)
+            musicBigArt.scaleType = ImageView.ScaleType.FIT_END
+            musicBigArt.imageAlpha = 20
+            val pad = (26 * dp()).toInt()
+            musicBigArt.setPadding(pad, pad, -pad / 2, -pad / 2)
             nightArt.setImageResource(R.drawable.ic_music_tile)
             nightArt.imageTintList = null
             nightArt.scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
+        aplicarPeleDaMusica(art != null)
 
         musicBigPlay.setImageResource(if (playing) R.drawable.e4_pause else R.drawable.e4_playt)
         nightPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -806,9 +827,17 @@ class MainActivity : Activity() {
         musicBigOpen.isEnabled = !spotify.opening
         musicBigOpen.alpha = if (spotify.opening) 0.6f else 1f
         musicBigControls.visibility = if (fechado) View.GONE else View.VISIBLE
+        musicBigBar.visibility = if (active) View.VISIBLE else View.INVISIBLE
         musicBigArtLabel.visibility = if (fechado && art == null) View.VISIBLE else View.GONE
-        musicBigArt.setBackgroundResource(if (fechado) R.drawable.e4_tile_dashed else R.drawable.e4_art)
-        musicBigArt.elevation = if (fechado) 0f else 6 * dp()
+
+        // Linha abaixo do cartão Casa: o Echo está servindo de caixa de som?
+        spotifyLine.visibility = if (spotify.installed) View.VISIBLE else View.GONE
+        spotifyLine.text = when {
+            spotify.opening -> "Abrindo o Spotify no Echo…"
+            spotify.alive -> "Spotify de pé · o Echo aparece como caixa de som no celular"
+            else -> "Spotify fechado · toque no cartão da música para acordar"
+        }
+        spotifyLine.setTextColor(getColor(if (spotify.alive) R.color.e4_green else R.color.e4_muted))
 
         applyMode()
         handler.removeCallbacks(progressTick)
@@ -816,6 +845,37 @@ class MainActivity : Activity() {
         musicUi.render()
         casaUi.render()
         deckUi.renderMusic()
+    }
+
+    /**
+     * 4.3.1: o cartão da música tem duas peles.
+     *
+     * Com capa, a imagem preenche o cartão e o texto passa a ser branco por cima de um véu
+     * escuro. Sem capa, ele volta a ser um cartão branco igual aos do PC e do Casa, com a nota
+     * em marca-d'água — nada de quadrado vazio no meio da tela.
+     */
+    private fun aplicarPeleDaMusica(comCapa: Boolean) {
+        musicScrim.visibility = if (comCapa) View.VISIBLE else View.GONE
+
+        val forte = getColor(if (comCapa) R.color.e4_night else R.color.e4_ink)
+        val fraco = getColor(if (comCapa) R.color.e4_night else R.color.e4_soft)
+        val apagado = getColor(if (comCapa) R.color.e4_night else R.color.e4_muted)
+
+        musicBigTitle.setTextColor(forte)
+        musicBigArtist.setTextColor(fraco)
+        musicBigArtist.alpha = if (comCapa) 0.85f else 1f
+        musicBigPos.setTextColor(fraco)
+        musicBigDur.setTextColor(fraco)
+        musicBigPos.alpha = if (comCapa) 0.8f else 1f
+        musicBigDur.alpha = if (comCapa) 0.8f else 1f
+        musicBigTag.setTextColor(apagado)
+        musicBigTag.alpha = if (comCapa) 0.9f else 1f
+        musicBigArtLabel.setTextColor(apagado)
+
+        // Setas: desenhos escuros, precisam virar brancas em cima da capa
+        val tinta = if (comCapa) ColorStateList.valueOf(forte) else null
+        musicBigPrev.imageTintList = tinta
+        musicBigNext.imageTintList = tinta
     }
 
     private fun updateProgress() {

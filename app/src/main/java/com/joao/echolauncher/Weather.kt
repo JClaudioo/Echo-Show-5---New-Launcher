@@ -12,7 +12,8 @@ enum class WeatherScene { SUN, NIGHT, CLOUD, LIGHT_RAIN, STORM }
 
 data class HourForecast(val label: String, val rainChance: Int)
 
-data class DayForecast(val label: String, val code: Int, val max: Int, val min: Int)
+/** Um dia da previsão. [rain] é a maior chance de chuva do dia, em %. */
+data class DayForecast(val label: String, val code: Int, val max: Int, val min: Int, val rain: Int = 0)
 
 data class WeatherData(
     val temp: Int,
@@ -21,7 +22,10 @@ data class WeatherData(
     /** Chuva chegando em até 2 horas: o card pulsa (sem som). */
     val alert: Boolean,
     val hours: List<HourForecast>,
-    val days: List<DayForecast>
+    /** 4.4.5: começa em hoje, para a tela do clima mostrar "hoje" na primeira linha. */
+    val days: List<DayForecast>,
+    /** Sensação térmica agora, em graus. */
+    val feels: Int = 0,
 )
 
 /**
@@ -33,9 +37,9 @@ object WeatherRepo {
 
     private val URL_FORECAST =
         "https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON" +
-            "&current=temperature_2m,weather_code,is_day" +
+            "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
             "&hourly=precipitation_probability,precipitation,weather_code" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
             "&timezone=America%2FSao_Paulo&forecast_days=8"
 
     /** Chance mínima (%) para considerar que vai chover. */
@@ -87,7 +91,7 @@ object WeatherRepo {
 
         val hours = mutableListOf<HourForecast>()
         if (currentIndex >= 0) {
-            for (i in currentIndex + 1..currentIndex + 5) {
+            for (i in currentIndex + 1..currentIndex + 8) {   // 4.4.5: 8 horas para a tela do clima
                 if (i >= times.length()) break
                 hours.add(HourForecast(times.getString(i).substring(11, 13) + "h", chance(i)))
             }
@@ -128,25 +132,30 @@ object WeatherRepo {
             }
         }
 
-        // ---- Próximos 6 dias (pula hoje)
+        // ---- Hoje e os próximos dias (4.4.5: hoje entrou, para a tela do clima)
         val daily = root.getJSONObject("daily")
         val dTimes = daily.getJSONArray("time")
         val dCodes = daily.getJSONArray("weather_code")
         val dMax = daily.getJSONArray("temperature_2m_max")
         val dMin = daily.getJSONArray("temperature_2m_min")
+        val dRain = daily.optJSONArray("precipitation_probability_max")
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dayName = SimpleDateFormat("EEE", Locale("pt", "BR"))
-        val days = (1 until dTimes.length()).take(6).map { i ->
+        val days = (0 until dTimes.length()).take(7).map { i ->
             val date = parser.parse(dTimes.getString(i)) ?: Date()
             DayForecast(
-                label = dayName.format(date).replace(".", "").lowercase(),
+                label = if (i == 0) "hoje" else dayName.format(date).replace(".", "").lowercase(),
                 code = dCodes.getInt(i),
                 max = Math.round(dMax.getDouble(i)).toInt(),
-                min = Math.round(dMin.getDouble(i)).toInt()
+                min = Math.round(dMin.getDouble(i)).toInt(),
+                rain = if (dRain == null || dRain.isNull(i)) 0 else dRain.getInt(i),
             )
         }
 
-        return WeatherData(temp, scene, summary, alert, hours, days)
+        val feels = Math.round(
+            current.optDouble("apparent_temperature", temp.toDouble())
+        ).toInt()
+        return WeatherData(temp, scene, summary, alert, hours, days, feels)
     }
 
     /** Código de tempo (WMO) → cena animada. */

@@ -70,6 +70,9 @@ class WeatherSceneView @JvmOverloads constructor(
     private var ceu: LinearGradient? = null
     private var veu: LinearGradient? = null
     private var veuDir: LinearGradient? = null
+
+    /** Com texto por cima da cena, liga os véus que seguram a leitura. */
+    var comVeu = false
     private var brilhoLua: RadialGradient? = null
 
     fun setRunning(value: Boolean) {
@@ -215,15 +218,16 @@ class WeatherSceneView @JvmOverloads constructor(
         // chuva atravessando o cartão
         if (chovendo) desenharChuva(canvas, w, h, t, forte = tempestade, noite = noite)
 
-        // véu: é ele que segura a leitura do texto por cima de qualquer cena
-        pint.shader = veu
-        canvas.drawRect(0f, 0f, w, h, pint)
-        pint.shader = null
-
-        // e o véu da direita, que protege a coluna dos três dias
-        pint.shader = veuDir
-        canvas.drawRect(w * 0.50f, 0f, w, h, pint)
-        pint.shader = null
+        // 4.4.5: os véus existiam porque o texto ficava por cima da cena. Agora a cena mora
+        // num quadrado só dela e nenhum texto passa por cima, então ela aparece inteira.
+        // O código continua aqui porque a mesma view é usada na tela do clima.
+        if (comVeu) {
+            pint.shader = veu
+            canvas.drawRect(0f, 0f, w, h, pint)
+            pint.shader = veuDir
+            canvas.drawRect(w * 0.50f, 0f, w, h, pint)
+            pint.shader = null
+        }
 
         if (running) postInvalidateDelayed(if (chovendo) QUADRO_CHUVA else QUADRO_CALMO)
     }

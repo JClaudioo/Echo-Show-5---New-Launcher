@@ -69,6 +69,7 @@ class WeatherSceneView @JvmOverloads constructor(
     private var shadersProntos = false
     private var ceu: LinearGradient? = null
     private var veu: LinearGradient? = null
+    private var veuDir: LinearGradient? = null
     private var brilhoLua: RadialGradient? = null
 
     fun setRunning(value: Boolean) {
@@ -107,7 +108,7 @@ class WeatherSceneView @JvmOverloads constructor(
         nuvemAlta.close()
 
         raio.reset()
-        val rx = w * 0.62f
+        val rx = w * 0.40f
         val ry = h * 0.26f
         raio.moveTo(rx, ry)
         raio.lineTo(rx - 11f, ry + 21f)
@@ -142,8 +143,19 @@ class WeatherSceneView @JvmOverloads constructor(
             Shader.TileMode.CLAMP,
         )
 
+        // 4.4.4: a coluna dos dias (últimos 36% do cartão) ganha um fundo conhecido.
+        // Sem isso o brilho da lua passava por trás do texto e o nome do dia sumia:
+        // media 1,1:1 de contraste no tema escuro. Com 90% de véu dá 14,2:1 no texto
+        // forte e 5,0:1 no fraco — acima do mínimo de 4,5:1.
+        veuDir = LinearGradient(
+            w * 0.50f, 0f, w * 0.64f, 0f,
+            intArrayOf(fundo, (0xE6 shl 24) or fundo),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+
         brilhoLua = RadialGradient(
-            w * 0.66f, h * 0.36f, h * 0.42f,
+            w * 0.30f, h * 0.36f, h * 0.42f,
             intArrayOf(0xF2FFFFFF.toInt(), 0x8CFFFFFF.toInt(), 0x00FFFFFF),
             floatArrayOf(0f, 0.42f, 1f),
             Shader.TileMode.CLAMP,
@@ -208,6 +220,11 @@ class WeatherSceneView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, w, h, pint)
         pint.shader = null
 
+        // e o véu da direita, que protege a coluna dos três dias
+        pint.shader = veuDir
+        canvas.drawRect(w * 0.50f, 0f, w, h, pint)
+        pint.shader = null
+
         if (running) postInvalidateDelayed(if (chovendo) QUADRO_CHUVA else QUADRO_CALMO)
     }
 
@@ -232,7 +249,7 @@ class WeatherSceneView @JvmOverloads constructor(
     }
 
     private fun desenharSol(canvas: Canvas, w: Float, h: Float, t: Float) {
-        val cx = w * 0.70f
+        val cx = w * 0.32f
         val cy = h * 0.30f
         val r = h * 0.17f
         linha.color = 0xFFF0A202.toInt()

@@ -533,11 +533,12 @@ class MainActivity : Activity() {
             else -> "a compilação falhou"
         }
         val main = findViewById<TextView>(R.id.apkMain)
+        // 4.4.4: o aviso ficou do tamanho do cartão do PC, então a ação virou um texto curto
         main.text = when {
             av.estado == "baixando" -> "Baixando…"
             av.estado == "baixado" -> "Pronto"
-            av.ok -> "Baixar no PC"
-            else -> "Abrir o erro no PC"
+            av.ok -> "Baixar"
+            else -> "Ver erro"
         }
         main.alpha = if (av.estado == "baixando" || av.estado == "baixado") 0.6f else 1f
         main.setCompoundDrawablesRelativeWithIntrinsicBounds(if (av.ok && av.estado == "novo") R.drawable.e4_dl else 0, 0, 0, 0)
@@ -854,7 +855,16 @@ class MainActivity : Activity() {
         musicBigOpen.isEnabled = !spotify.opening
         musicBigOpen.alpha = if (spotify.opening) 0.6f else 1f
         musicBigControls.visibility = if (fechado) View.GONE else View.VISIBLE
-        musicBigBar.visibility = if (active) View.VISIBLE else View.INVISIBLE
+        // 4.4.4: com o Spotify fechado o cartão mostra título, explicação e botão. A barra
+        // de progresso saía de cena mas continuava ocupando o lugar dela, e o botão acabava
+        // passando da borda de baixo. Fechado: ela sai inteira e a explicação ganha duas linhas.
+        musicBigBar.visibility = when {
+            active -> View.VISIBLE
+            fechado -> View.GONE
+            else -> View.INVISIBLE
+        }
+        musicBigArtist.maxLines = if (fechado) 2 else 1
+        musicBigTag.visibility = if (fechado) View.GONE else View.VISIBLE
 
         // Linha abaixo do cartão Casa: o Echo está servindo de caixa de som?
         spotifyLine.visibility = if (spotify.installed) View.VISIBLE else View.GONE
@@ -1099,6 +1109,7 @@ class MainActivity : Activity() {
                 "circ" -> v.setBackgroundResource(if (escuro) R.drawable.e4_circle_outline_dark else R.drawable.e4_circle_outline)
                 "linha" -> v.setBackgroundResource(if (escuro) R.drawable.e4_rule_dark else R.drawable.e4_rule)
                 "folha" -> v.setBackgroundResource(if (escuro) R.drawable.e4_sheet_dark else R.drawable.e4_sheet)
+                "alerta" -> v.setBackgroundResource(if (escuro) R.drawable.e4_card_alerta_dark else R.drawable.e4_card_alerta)
                 "veu" -> v.setBackgroundColor(getColor(if (escuro) R.color.scrim_dark else R.color.scrim))
                 "preset", "preset_vermelho" ->
                     v.setBackgroundResource(if (escuro) R.drawable.e4_pill_outline_dark else R.drawable.e4_pill_outline)

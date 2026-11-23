@@ -43,8 +43,6 @@ class MainActivity : Activity() {
 
     /** Spotify no próprio Echo (4.3): saber se está de pé, acordar e segurar vivo. */
     private lateinit var spotify: Spotify
-    /** Dia em que o Spotify já foi acordado sozinho de manhã (para fazer uma vez só). */
-    private var spotifyAcordadoEm = 0
 
     // Raízes e painéis
     private lateinit var dayRoot: ViewGroup
@@ -679,9 +677,10 @@ class MainActivity : Activity() {
         updateNightBrightness()
         applyMode()
         renderPcCard()
-        // 4.3: de dia, segura o Spotify vivo; de madrugada solta os 300 MB dele
-        spotify.keepAlive(!isSpotifyRestHours())
-        acordarSpotifyDeManha()
+        // 4.3: de dia, segura vivo o Spotify que você abriu; de madrugada solta os 300 MB dele.
+        // 4.4.7: só segura se ele JÁ estiver de pé — nunca reabre sozinho. Abrir é sempre manual
+        // (botão "Abrir Spotify" na tela ou "Acordar" pelo celular).
+        spotify.keepAlive(spotify.alive && !isSpotifyRestHours())
 
         // Recalcula "chuva em X min" com a previsão já baixada; baixa de novo a cada 30 min
         loadCachedWeather()
@@ -961,17 +960,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /**
-     * De manhã, quando a tela sai do modo noturno, abre o Spotify uma vez para o Echo já
-     * aparecer como caixa de som no celular sem ninguém precisar tocar nele.
-     */
-    private fun acordarSpotifyDeManha() {
-        if (isSpotifyRestHours() || !spotify.installed || spotify.alive || spotify.opening) return
-        val hoje = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        if (spotifyAcordadoEm == hoje) return
-        spotifyAcordadoEm = hoje
-        spotify.wake { music.refresh(); onMusicChanged() }
-    }
 
     /**
      * 3.9: sem música, abre o Bluetooth (para conectar o celular); com outro app tocando, abre esse app.

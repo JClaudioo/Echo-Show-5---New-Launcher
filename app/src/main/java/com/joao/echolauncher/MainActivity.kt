@@ -261,7 +261,7 @@ class MainActivity : Activity() {
 
         // PC Deck: Deck do PC e foco do estudo
         pc = PcDeck(this)
-        deckUi = DeckUi(this, pc, music) { closeDeck() }
+        deckUi = DeckUi(this, pc, music, { temaEscuro == true }) { closeDeck() }
         deckUi.onIrParaFoco = {
             deckUi.abrirFoco()
             onPcChanged()
@@ -1089,6 +1089,9 @@ class MainActivity : Activity() {
                 "folha" -> v.setBackgroundResource(if (escuro) R.drawable.e4_sheet_dark else R.drawable.e4_sheet)
                 "alerta" -> v.setBackgroundResource(if (escuro) R.drawable.e4_card_alerta_dark else R.drawable.e4_card_alerta)
                 "veu" -> v.setBackgroundColor(getColor(if (escuro) R.color.scrim_dark else R.color.scrim))
+                "fundo" -> v.setBackgroundColor(getColor(if (escuro) R.color.e4_paper_dark else R.color.e4_paper))
+                "vidro" -> v.setBackgroundResource(if (escuro) R.drawable.e4_glass_dark else R.drawable.e4_glass)
+                "vidroredondo" -> v.setBackgroundResource(if (escuro) R.drawable.e4_glass_round_dark else R.drawable.e4_glass_round)
                 "preset", "preset_vermelho" ->
                     v.setBackgroundResource(if (escuro) R.drawable.e4_pill_outline_dark else R.drawable.e4_pill_outline)
                 "barra" -> if (v is ProgressBar) {
@@ -1100,6 +1103,10 @@ class MainActivity : Activity() {
                 v is TextView && v.tag == "t1" -> v.setTextColor(forte)
                 v is TextView && v.tag == "t2" -> v.setTextColor(media)
                 v is TextView && v.tag == "t3" -> v.setTextColor(fraca)
+                v is TextView && v.tag == "ti" -> {
+                    v.setTextColor(forte)
+                    v.compoundDrawableTintList = tintaIcone
+                }
                 v is TextView && v.tag == "preset" -> {
                     v.setTextColor(forte)
                     v.compoundDrawableTintList = tintaIcone
@@ -1146,6 +1153,8 @@ class MainActivity : Activity() {
         onMusicChanged()
         // os botões que mudam de cor por estado (ar ligado, alarme ativo) se repintam aqui
         if (::casaUi.isInitialized) casaUi.render()
+        // Deck: repinta os blocos dinâmicos na troca de tema (o estático já foi pelo percorrer)
+        if (::deckUi.isInitialized && deckUi.isOpen) deckUi.render()
     }
 
     /** O vermelho da ação e do alerta. No escuro ele clareia para aguentar o fundo preto. */

@@ -20,9 +20,15 @@ class DeckUi(
     private val activity: Activity,
     private val pc: PcDeck,
     private val music: MusicWatcher,
+    private val noite: () -> Boolean,
     private val onClose: () -> Unit,
 ) {
     private val density = activity.resources.displayMetrics.density
+
+    /** Escolhe a cor conforme o tema (dia/noite). corTema devolve o int já resolvido; corTemaRes, o id do recurso. */
+    private fun corTema(dia: Int, escuro: Int) = activity.getColor(if (noite()) escuro else dia)
+
+    private fun corTemaRes(dia: Int, escuro: Int) = if (noite()) escuro else dia
 
     private fun dp(v: Int) = (v * density).toInt()
 
@@ -119,12 +125,12 @@ class DeckUi(
         // cartão da cena (montado aqui; fica por cima do Deck)
         cenaIconBg = View(activity)
         cenaIcon = ImageView(activity)
-        cenaLabel = texto(12f, R.color.e4_red_text).apply { letterSpacing = 0.12f }
-        cenaTitle = texto(23f, R.color.e4_ink)
+        cenaLabel = texto(12f, corTemaRes(R.color.e4_red_text, R.color.e4_red_dark)).apply { letterSpacing = 0.12f }
+        cenaTitle = texto(23f, corTemaRes(R.color.e4_ink, R.color.e4_ink_dark))
         cenaSteps = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         cenaUndo = botao("Desfazer", R.drawable.e4_undo, false)
         cenaGo = botao("Fechar", 0, true)
-        cenaNote = texto(13f, R.color.e4_muted).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        cenaNote = texto(13f, corTemaRes(R.color.e4_muted, R.color.e4_muted_dark)).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) }
         cenaBox = montarCartaoCena()
         (page as ViewGroup).addView(
             cenaBox,
@@ -146,7 +152,7 @@ class DeckUi(
                 PcDeck.Status.PAREAR -> "falta parear"
                 PcDeck.Status.DESLIGADO -> "desligado"
             }
-        statusText.setTextColor(activity.getColor(if (st == PcDeck.Status.OK) R.color.e4_green else R.color.e4_muted))
+        statusText.setTextColor(corTema(if (st == PcDeck.Status.OK) R.color.e4_green else R.color.e4_muted, if (st == PcDeck.Status.OK) R.color.e4_green_dark else R.color.e4_muted_dark))
 
         grid.visibility = if (st == PcDeck.Status.OK && e != null) View.VISIBLE else View.GONE
         pair.visibility = if (st == PcDeck.Status.PAREAR) View.VISIBLE else View.GONE
@@ -219,7 +225,7 @@ class DeckUi(
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     gravity = Gravity.CENTER
                     setPadding(dp(15), 0, dp(15), 0)
-                    setTextColor(activity.getColor(if (on) R.color.e4_night else R.color.e4_ink))
+                    setTextColor(activity.getColor(if (on) R.color.e4_night else corTemaRes(R.color.e4_ink, R.color.e4_ink_dark)))
                     if (on) setBackgroundResource(R.drawable.e4_pill_dark)
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setOnClickListener {
@@ -266,31 +272,32 @@ class DeckUi(
                 a.id == "foco" && pc.estado?.foco?.ativo == true -> "foco em andamento"
                 else -> a.sub
             }
+        val n = noite()
         val corTexto =
             activity.getColor(
                 if (vermelho) {
-                    android.R.color.white
+                    if (n) R.color.e4_on_accent_dark else android.R.color.white
                 } else if (escuro) {
                     R.color.e4_night
                 } else {
-                    R.color.e4_ink
+                    if (n) R.color.e4_ink_dark else R.color.e4_ink
                 },
             )
         val corSub =
             when {
-                vermelho -> 0xFFFFE3DF.toInt()
+                vermelho -> if (n) 0xCC241F08.toInt() else 0xFFFFE3DF.toInt()
                 escuro -> 0xFFC9CCD1.toInt()
-                else -> activity.getColor(R.color.e4_muted)
+                else -> activity.getColor(if (n) R.color.e4_muted_dark else R.color.e4_muted)
             }
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(
                 if (vermelho) {
-                    R.drawable.e4_tile_red
+                    if (n) R.drawable.e4_tile_red_dark else R.drawable.e4_tile_red
                 } else if (escuro) {
                     R.drawable.e4_tile_dark
                 } else {
-                    R.drawable.e4_tile
+                    if (n) R.drawable.e4_tile_dark else R.drawable.e4_tile
                 },
             )
             setPadding(dp(16), dp(16), dp(14), dp(14))
@@ -375,10 +382,10 @@ class DeckUi(
         a: PcAcao,
         vermelho: Boolean,
     ): View {
-        val corTexto = activity.getColor(if (vermelho) android.R.color.white else R.color.e4_ink)
+        val corTexto = activity.getColor(if (vermelho) (if (noite()) R.color.e4_on_accent_dark else android.R.color.white) else corTemaRes(R.color.e4_ink, R.color.e4_ink_dark))
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(if (vermelho) R.drawable.e4_tile_red else R.drawable.e4_tile)
+            setBackgroundResource(if (vermelho) (if (noite()) R.drawable.e4_tile_red_dark else R.drawable.e4_tile_red) else (if (noite()) R.drawable.e4_tile_dark else R.drawable.e4_tile))
             setPadding(dp(16), dp(14), dp(14), dp(14))
             isClickable = true
             isFocusable = true
@@ -416,8 +423,8 @@ class DeckUi(
                         textSize = 12f
                         maxLines = 1
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
-                        setTextColor(if (vermelho) 0xFFFFFFFF.toInt() else activity.getColor(R.color.e4_soft))
-                        setBackgroundResource(if (vermelho) R.drawable.e4_chip_on else R.drawable.e4_chipbg)
+                        setTextColor(if (vermelho) (if (noite()) activity.getColor(R.color.e4_on_accent_dark) else 0xFFFFFFFF.toInt()) else corTema(R.color.e4_soft, R.color.e4_soft_dark))
+                        setBackgroundResource(if (vermelho) R.drawable.e4_chip_on else (if (noite()) R.drawable.e4_chipbg_dark else R.drawable.e4_chipbg))
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(dp(9), 0, dp(9), 0)
                         setHeight(dp(24))
@@ -457,7 +464,7 @@ class DeckUi(
         val cartao =
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.e4_sheet)
+                setBackgroundResource(if (noite()) R.drawable.e4_sheet_dark else R.drawable.e4_sheet)
                 setPadding(dp(24), dp(20), dp(24), dp(18))
                 elevation = dp(8).toFloat()
             }
@@ -467,7 +474,7 @@ class DeckUi(
                 gravity = Gravity.CENTER_VERTICAL
             }
         val bola = FrameLayout(activity)
-        cenaIconBg.setBackgroundResource(R.drawable.e4_circle_red)
+        cenaIconBg.setBackgroundResource(if (noite()) R.drawable.e4_circle_red_dark else R.drawable.e4_circle_red)
         bola.addView(cenaIconBg, FrameLayout.LayoutParams(dp(48), dp(48)))
         cenaIcon.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
         bola.addView(cenaIcon, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
@@ -587,7 +594,7 @@ class DeckUi(
                 LinearLayout.LayoutParams(dp(24), dp(24)),
             )
             linha.addView(
-                texto(16f, if (est == "espera") R.color.e4_muted else R.color.e4_ink).apply {
+                texto(16f, if (est == "espera") corTemaRes(R.color.e4_muted, R.color.e4_muted_dark) else corTemaRes(R.color.e4_ink, R.color.e4_ink_dark)).apply {
                     text = t
                     setPadding(dp(12), 0, 0, 0)
                 },
@@ -600,7 +607,7 @@ class DeckUi(
                 }
             if (nota.isNotEmpty()) {
                 linha.addView(
-                    texto(13f, if (est == "erro" || est == "agora") R.color.e4_red_text else R.color.e4_muted).apply {
+                    texto(13f, if (est == "erro" || est == "agora") corTemaRes(R.color.e4_red_text, R.color.e4_red_dark) else corTemaRes(R.color.e4_muted, R.color.e4_muted_dark)).apply {
                         text = nota
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -646,7 +653,7 @@ class DeckUi(
         textSize = 16f
         gravity = Gravity.CENTER
         setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setTextColor(activity.getColor(if (escuro) R.color.e4_night else R.color.e4_ink))
+        setTextColor(activity.getColor(if (escuro) R.color.e4_night else corTemaRes(R.color.e4_ink, R.color.e4_ink_dark)))
         setBackgroundResource(if (escuro) R.drawable.e4_pill_dark else R.drawable.e4_glass)
         if (icone != 0) {
             setCompoundDrawablesRelativeWithIntrinsicBounds(icone, 0, 0, 0)
@@ -679,8 +686,8 @@ class DeckUi(
                         gravity = Gravity.CENTER
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                         val ok = t == "OK"
-                        setTextColor(activity.getColor(if (ok) R.color.e4_night else R.color.e4_ink))
-                        setBackgroundResource(if (ok) R.drawable.e4_tile_dark else R.drawable.e4_tile)
+                        setTextColor(activity.getColor(if (ok) R.color.e4_night else corTemaRes(R.color.e4_ink, R.color.e4_ink_dark)))
+                        setBackgroundResource(if (ok) R.drawable.e4_tile_dark else (if (noite()) R.drawable.e4_tile_dark else R.drawable.e4_tile))
                         isClickable = true
                         setOnClickListener { tecla(t) }
                     },
@@ -778,8 +785,8 @@ class DeckUi(
         focoRing.color =
             when (f.estado) {
                 "pausado" -> 0xFFD9822B.toInt()
-                "pausa" -> activity.getColor(R.color.e4_green)
-                else -> activity.getColor(R.color.e4_red)
+                "pausa" -> corTema(R.color.e4_green, R.color.e4_green_dark)
+                else -> corTema(R.color.e4_red, R.color.e4_red_dark)
             }
         focoRing.fraction = if (total > 0) ms.toFloat() / total else 1f
     }

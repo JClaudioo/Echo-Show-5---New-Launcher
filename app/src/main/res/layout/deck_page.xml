@@ -10,7 +10,8 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#C7F1EFEB" />
+        android:background="@color/e4_paper"
+        android:tag="fundo" />
 
     <!-- Topo: voltar, título, PC ligado e as abas -->
     <LinearLayout
@@ -27,6 +28,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/e4_glass_round"
+            android:tag="vidroredondo"
             android:contentDescription="Voltar para a tela inicial"
             android:padding="13dp"
             android:scaleType="fitCenter"
@@ -37,6 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:fontFamily="sans-serif-condensed"
+            android:tag="t1"
             android:text="Deck do PC"
             android:textColor="@color/e4_ink"
             android:textSize="25sp"
@@ -69,6 +72,7 @@
             android:layout_width="wrap_content"
             android:layout_height="52dp"
             android:background="@drawable/e4_glass"
+            android:tag="vidro"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="4dp" />
@@ -97,6 +101,7 @@
             android:background="@drawable/e4_card"
             android:orientation="horizontal"
             android:padding="20dp"
+            android:tag="cartao"
             android:visibility="gone">
 
             <LinearLayout
@@ -109,6 +114,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:tag="t1"
                     android:text="Parear com o PC"
                     android:textColor="@color/e4_ink"
                     android:textSize="24sp"
@@ -116,6 +122,7 @@
 
                 <TextView
                     android:id="@+id/deckPairText"
+                    android:tag="t2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -126,6 +133,7 @@
 
                 <TextView
                     android:id="@+id/deckPairCode"
+                    android:tag="t1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
@@ -137,6 +145,7 @@
 
                 <TextView
                     android:id="@+id/deckPairMsg"
+                    android:tag="vermelho"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -160,6 +169,7 @@
             android:background="@drawable/e4_card"
             android:gravity="center"
             android:orientation="vertical"
+            android:tag="cartao"
             android:visibility="gone">
 
             <ImageView
@@ -170,6 +180,7 @@
 
             <TextView
                 android:id="@+id/deckMsgTitle"
+                android:tag="t1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -180,6 +191,7 @@
 
             <TextView
                 android:id="@+id/deckMsgText"
+                android:tag="t2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -215,12 +227,14 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="18dp"
-        android:paddingEnd="10dp">
+        android:paddingEnd="10dp"
+        android:tag="vidro">
 
         <TextView
             android:id="@+id/deckCpu"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:tag="ti"
             android:drawableStart="@drawable/e4_temp"
             android:drawablePadding="6dp"
             android:gravity="center_vertical"
@@ -234,6 +248,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
+            android:tag="ti"
             android:drawableStart="@drawable/e4_chip"
             android:drawablePadding="6dp"
             android:gravity="center_vertical"
@@ -267,6 +282,7 @@
             android:id="@+id/deckMusic"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:tag="ti"
             android:drawableStart="@drawable/e4_music"
             android:drawablePadding="8dp"
             android:ellipsize="end"

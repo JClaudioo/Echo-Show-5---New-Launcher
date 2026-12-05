@@ -8,19 +8,12 @@
     android:layout_height="match_parent"
     android:background="@color/bg">
 
-    <!-- ============================== DIA (modelo 4) ==============================
-         Papel de parede claro da F1 por baixo; tela inicial, Deck do PC (página ao lado) e foco do estudo por cima. -->
+    <!-- ============================== DIA (tema Café) ==============================
+         Fundo creme sólido (@color/e4_paper / @color/bg); tela inicial, Deck do PC (página ao lado) e foco do estudo por cima. -->
     <FrameLayout
         android:id="@+id/dayRoot"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
-
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            android:src="@drawable/wallpaper_echo" />
 
         <!-- ===== tela inicial ===== -->
         <FrameLayout

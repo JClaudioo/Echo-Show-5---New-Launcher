@@ -2,6 +2,7 @@
 <!-- Painel do ar (3.0): abre por cima da tela inicial ao tocar no atalho "Ar" -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/acPanel"
+        android:tag="veu"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/scrim"
@@ -11,6 +12,7 @@
 
     <LinearLayout
         android:id="@+id/acCard"
+        android:tag="cartaopanel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginStart="60dp"
@@ -37,10 +39,12 @@
                 android:layout_height="18dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_thermo"
+                android:tag="ic"
                 android:tint="@color/text_muted" />
 
             <TextView
                 android:id="@+id/acTitle"
+        android:tag="t1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
@@ -61,6 +65,7 @@
 
             <ImageButton
                 android:id="@+id/acClose"
+        android:tag="btnround"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_marginStart="10dp"
@@ -114,6 +119,7 @@
 
                     <ImageButton
                         android:id="@+id/acMinus"
+        android:tag="btnround"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/bg_round_btn"
@@ -141,6 +147,7 @@
 
                     <ImageButton
                         android:id="@+id/acPlus"
+        android:tag="btnround"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/bg_round_btn"
@@ -162,6 +169,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="16°"
+                        android:tag="t3"
                         android:textColor="@color/text_muted"
                         android:textSize="11sp" />
 
@@ -169,6 +177,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="30°"
+                        android:tag="t3"
                         android:textColor="@color/text_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -212,12 +221,14 @@
                                 android:layout_marginStart="5dp"
                                 android:maxLines="1"
                                 android:text="Modo"
+                                android:tag="t3"
                                 android:textColor="@color/text_muted"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileModeValue"
+        android:tag="t1"
                             android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -265,12 +276,14 @@
                                 android:layout_marginStart="5dp"
                                 android:maxLines="1"
                                 android:text="Dormir"
+                                android:tag="t3"
                                 android:textColor="@color/text_muted"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileSleepValue"
+        android:tag="t1"
                             android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -317,12 +330,14 @@
                                 android:layout_marginStart="5dp"
                                 android:maxLines="1"
                                 android:text="Turbo"
+                                android:tag="t3"
                                 android:textColor="@color/text_muted"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileTurboValue"
+        android:tag="t1"
                             android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -370,12 +385,14 @@
                                 android:layout_marginStart="5dp"
                                 android:maxLines="1"
                                 android:text="Desligar"
+                                android:tag="t3"
                                 android:textColor="@color/text_muted"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/tileOffValue"
+        android:tag="t1"
                             android:layout_marginTop="4dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

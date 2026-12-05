@@ -229,7 +229,7 @@ class MainActivity : Activity() {
         music = MusicWatcher(this) { onMusicChanged() }
         spotify = Spotify(this, music)
 
-        acUi = AcUi(this)
+        acUi = AcUi(this) { temaEscuro == true }
         musicUi = MusicUi(this, music) { openMusicApp() }
         timerUi = TimerUi(this) {
             handler.removeCallbacks(timerTick)
@@ -1092,6 +1092,11 @@ class MainActivity : Activity() {
                 "fundo" -> v.setBackgroundColor(getColor(if (escuro) R.color.e4_paper_dark else R.color.e4_paper))
                 "vidro" -> v.setBackgroundResource(if (escuro) R.drawable.e4_glass_dark else R.drawable.e4_glass)
                 "vidroredondo" -> v.setBackgroundResource(if (escuro) R.drawable.e4_glass_round_dark else R.drawable.e4_glass_round)
+                "cartaopanel" -> v.setBackgroundResource(if (escuro) R.drawable.bg_panel_dark else R.drawable.bg_panel)
+                "btnround" -> {
+                    v.setBackgroundResource(if (escuro) R.drawable.bg_round_btn_dark else R.drawable.bg_round_btn)
+                    if (v is ImageView) v.imageTintList = tintaIcone
+                }
                 "preset", "preset_vermelho" ->
                     v.setBackgroundResource(if (escuro) R.drawable.e4_pill_outline_dark else R.drawable.e4_pill_outline)
                 "barra" -> if (v is ProgressBar) {
@@ -1103,6 +1108,7 @@ class MainActivity : Activity() {
                 v is TextView && v.tag == "t1" -> v.setTextColor(forte)
                 v is TextView && v.tag == "t2" -> v.setTextColor(media)
                 v is TextView && v.tag == "t3" -> v.setTextColor(fraca)
+                v is ImageView && v.tag == "ic" -> v.imageTintList = tintaIcone
                 v is TextView && v.tag == "ti" -> {
                     v.setTextColor(forte)
                     v.compoundDrawableTintList = tintaIcone
@@ -1155,6 +1161,8 @@ class MainActivity : Activity() {
         if (::casaUi.isInitialized) casaUi.render()
         // Deck: repinta os blocos dinâmicos na troca de tema (o estático já foi pelo percorrer)
         if (::deckUi.isInitialized && deckUi.isOpen) deckUi.render()
+        // Ar: repinta botões/slider/tiles conforme o tema
+        if (::acUi.isInitialized && acUi.isOpen) acUi.repintar()
     }
 
     /** O vermelho da ação e do alerta. No escuro ele clareia para aguentar o fundo preto. */

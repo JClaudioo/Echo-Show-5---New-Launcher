@@ -12,7 +12,7 @@ import android.widget.Toast
 /**
  * Painel do ar. Desde a 3.1 o atalho fica no cartão Casa ([CasaUi]), que é avisado por [onChange].
  */
-class AcUi(private val activity: Activity) {
+class AcUi(private val activity: Activity, private val noite: () -> Boolean = { false }) {
 
     val ac = AirConditioner(activity) { render() }
 
@@ -30,15 +30,17 @@ class AcUi(private val activity: Activity) {
     private val seek: SeekBar = activity.findViewById(R.id.acSeek)
     private val status: TextView = activity.findViewById(R.id.acStatus)
 
-    private val cyan = activity.getColor(R.color.ac)
-    private val muted = activity.getColor(R.color.text_muted)
-    private val primary = activity.getColor(R.color.text_primary)
-    private val dark = activity.getColor(R.color.bg)
+    // Cores do tema (dia/noite). No escuro: acento amarelo, texto claro, ícone escuro sobre o amarelo.
+    private fun cyan() = activity.getColor(if (noite()) R.color.e4_red_dark else R.color.ac)
+    private fun muted() = activity.getColor(if (noite()) R.color.e4_muted_dark else R.color.text_muted)
+    private fun primary() = activity.getColor(if (noite()) R.color.e4_ink_dark else R.color.text_primary)
+    private fun onPower() = activity.getColor(if (noite()) R.color.e4_on_accent_dark else R.color.bg)
 
     /** Última velocidade antes do turbo, para voltar a ela ao desligar o turbo. */
     private var fanBeforeTurbo = "auto"
     private var userDragging = false
     private var seekOn: Boolean? = null
+    private var seekNoite: Boolean? = null
 
     val isOpen: Boolean get() = panel.visibility == View.VISIBLE
 
@@ -68,6 +70,9 @@ class AcUi(private val activity: Activity) {
     }
 
     fun refresh() = ac.refresh()
+
+    /** Repinta o painel conforme o tema atual (dia/noite). */
+    fun repintar() = render()
 
     fun open() {
         if (!ac.configured) {
@@ -136,20 +141,28 @@ class AcUi(private val activity: Activity) {
         val link = ac.link
 
         // Painel
+        val n = noite()
         title.text = if (s.room != null) "Quarto  ${s.room} °C" else "Quarto"
-        power.setBackgroundResource(if (s.on) R.drawable.bg_power_on else R.drawable.bg_power_off)
-        power.imageTintList = ColorStateList.valueOf(if (s.on) dark else muted)
+        power.setBackgroundResource(
+            if (s.on) (if (n) R.drawable.bg_power_on_dark else R.drawable.bg_power_on)
+            else (if (n) R.drawable.bg_power_off_dark else R.drawable.bg_power_off),
+        )
+        power.imageTintList = ColorStateList.valueOf(if (s.on) onPower() else muted())
         acView.on = s.on
         acView.temp = s.target
         if (!userDragging) {
             temp.text = "${s.target}°"
             seek.progress = s.target - AirConditioner.MIN_TEMP
         }
-        temp.setTextColor(if (s.on) primary else muted)
-        if (seekOn != s.on) {
+        temp.setTextColor(if (s.on) primary() else muted())
+        if (seekOn != s.on || seekNoite != n) {
             seekOn = s.on
+            seekNoite = n
             val p = seek.progress
-            seek.progressDrawable = activity.getDrawable(if (s.on) R.drawable.ac_seek else R.drawable.ac_seek_off)
+            seek.progressDrawable = activity.getDrawable(
+                if (s.on) (if (n) R.drawable.ac_seek_dark else R.drawable.ac_seek)
+                else (if (n) R.drawable.ac_seek_off_dark else R.drawable.ac_seek_off),
+            )
             seek.progress = 0
             seek.progress = p
         }
@@ -168,15 +181,19 @@ class AcUi(private val activity: Activity) {
             AirConditioner.Link.NOT_CONFIGURED -> "Ar não configurado"
             AirConditioner.Link.UNKNOWN -> "Conectando…"
         }
-        status.setTextColor(if (link == AirConditioner.Link.OK) cyan else muted)
+        status.setTextColor(if (link == AirConditioner.Link.OK) cyan() else muted())
         onChange?.invoke()
     }
 
     private fun tile(id: Int, value: String, active: Boolean) {
-        activity.findViewById<View>(id).setBackgroundResource(if (active) R.drawable.bg_tile_on else R.drawable.bg_tile)
+        val n = noite()
+        activity.findViewById<View>(id).setBackgroundResource(
+            if (active) (if (n) R.drawable.bg_tile_on_dark else R.drawable.bg_tile_on)
+            else (if (n) R.drawable.bg_tile_dark else R.drawable.bg_tile),
+        )
         activity.findViewById<TextView>(idOf(id, "Value")).text = value
         activity.findViewById<ImageView>(idOf(id, "Icon")).imageTintList =
-            ColorStateList.valueOf(if (active) cyan else muted)
+            ColorStateList.valueOf(if (active) cyan() else muted())
     }
 
     private fun idOf(base: Int, suffix: String): Int =

@@ -304,9 +304,10 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.pcCard).setOnClickListener { openDeck() }
         findViewById<View>(R.id.weatherCard).setOnClickListener { climaUi.open() }
         findViewById<View>(R.id.weatherCard).setOnLongClickListener { fetchWeather(); true }
-        casaTimerHome.setOnClickListener { timerUi.open() }
-        casaAlarmHome.setOnClickListener { openAlarms() }
-        casaAlarmSub.setOnClickListener { openAlarms() }
+        // Timer e despertador agora abrem o painel Casa (Ar + Timer + Despertador juntos, já no escuro)
+        casaTimerHome.setOnClickListener { casaUi.open() }
+        casaAlarmHome.setOnClickListener { casaUi.open() }
+        casaAlarmSub.setOnClickListener { casaUi.open() }
         // Toque longo no alarme: liga/desliga o que está marcado
         casaAlarmHome.setOnLongClickListener {
             homeAlarm?.let {

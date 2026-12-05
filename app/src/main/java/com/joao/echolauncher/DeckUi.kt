@@ -30,6 +30,13 @@ class DeckUi(
 
     private fun corTemaRes(dia: Int, escuro: Int) = if (noite()) escuro else dia
 
+    /** Nome amigável do monitor para o selo dos Apps do PC. */
+    private fun monitorNome(m: String) = when (m.lowercase()) {
+        "principal", "main", "1" -> "Tela principal"
+        "arzopa", "2", "secundario", "secundário" -> "Arzopa"
+        else -> m.replaceFirstChar { it.uppercase() }
+    }
+
     private fun dp(v: Int) = (v * density).toInt()
 
     val page: View = activity.findViewById(R.id.deckPage)
@@ -267,6 +274,7 @@ class DeckUi(
         val escuro = !vermelho && a.tipo == "alternar" && a.ligado == true
         val sub =
             when {
+                a.aba == "apps" && a.monitor.isNotBlank() -> "↗ " + monitorNome(a.monitor)
                 a.id == "microfone" -> if (a.ligado == true) "mutado" else "funcionando"
                 a.tipo == "alternar" -> if (a.ligado == true) "ligado" else "desligado"
                 a.id == "foco" && pc.estado?.foco?.ativo == true -> "foco em andamento"
@@ -814,8 +822,9 @@ class DeckUi(
                 "dev" to "Dev",
                 "sistema" to "Sistema",
                 "cenas" to "Cenas",
+                "apps" to "Apps",
             )
-        private val ORDEM_ABAS = listOf("cenas", "estudo", "dev", "sistema")
+        private val ORDEM_ABAS = listOf("cenas", "apps", "estudo", "dev", "sistema")
         private val TRILHAS = mapOf("dev" to "Desenvolvimento", "ingles" to "Inglês", "concurso" to "Concurso")
         private val ICONES =
             mapOf(

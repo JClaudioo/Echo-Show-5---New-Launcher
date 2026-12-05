@@ -241,12 +241,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="18dp" />
 
-                <!-- Relógio: agora tem cartão atrás, como os outros, e guarda a lua -->
+                <!-- Relógio: cartão verde (dia, arte Café) / cartão escuro (noite). O código pinta em aplicarTema. -->
                 <LinearLayout
+                    android:id="@+id/clockCard"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="57"
-                    android:background="@drawable/e4_card"
+                    android:background="@drawable/e4_card_hero"
                     android:orientation="vertical"
                     android:paddingStart="20dp"
                     android:paddingTop="15dp"

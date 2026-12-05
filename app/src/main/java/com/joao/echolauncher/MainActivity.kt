@@ -1116,6 +1116,31 @@ class MainActivity : Activity() {
         // que antes ficavam com a paleta antiga e por isso tinham outra cor de fonte.
         percorrer(findViewById(R.id.root))
 
+        // Card da hora fiel à arte: verde com texto creme no dia; cartão escuro normal à noite.
+        findViewById<View>(R.id.clockCard)?.let { card ->
+            val btnLua = findViewById<android.widget.ImageButton>(R.id.btnScreen)
+            if (escuro) {
+                card.setBackgroundResource(R.drawable.e4_card_dark)
+                clockTime.setTextColor(forte)
+                clockDate.setTextColor(fraca)
+                spotifyLine.setTextColor(media)
+                spotifyLine.compoundDrawableTintList = tintaIcone
+                btnLua.setBackgroundResource(R.drawable.e4_circle_outline_dark)
+                btnLua.imageTintList = tintaIcone
+            } else {
+                card.setBackgroundResource(R.drawable.e4_card_hero)
+                val cremeForte = getColor(R.color.e4_hero_ink)
+                val cremeFraco = getColor(R.color.e4_hero_sub)
+                val tintaCreme = android.content.res.ColorStateList.valueOf(cremeForte)
+                clockTime.setTextColor(cremeForte)
+                clockDate.setTextColor(cremeFraco)
+                spotifyLine.setTextColor(cremeFraco)
+                spotifyLine.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(cremeFraco)
+                btnLua.setBackgroundResource(R.drawable.e4_circle_outline_cream)
+                btnLua.imageTintList = tintaCreme
+            }
+        }
+
         weatherScene.dark = escuro
         climaAtual?.let { showWeather(it) }
         onMusicChanged()

@@ -62,4 +62,9 @@
     <color name="e4_red_dark">#FFFF5146</color>
     <color name="e4_green_dark">#FF3FA06B</color>
     <color name="scrim_dark">#D9121316</color>
+
+    <!-- Card da hora (dia): verde Café com texto creme (o 30% da arte) -->
+    <color name="e4_hero">#FF234A3B</color>
+    <color name="e4_hero_ink">#FFECE7DA</color>
+    <color name="e4_hero_sub">#FFCBC6B4</color>
 </resources>

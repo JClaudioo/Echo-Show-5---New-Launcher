@@ -277,7 +277,6 @@
                         android:autoSizeMinTextSize="22sp"
                         android:autoSizeTextType="uniform"
                         android:fontFamily="sans-serif-black"
-                        android:includeFontPadding="false"
                         android:maxLines="1"
                         android:tag="t1"
                         android:text="00:00" />

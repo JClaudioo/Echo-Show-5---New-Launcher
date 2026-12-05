@@ -268,7 +268,13 @@ class CasaUi(
             }
         )
         botao.imageTintList = ColorStateList.valueOf(
-            activity.getColor(if (ligado) R.color.e4_night else corForte())
+            activity.getColor(
+                when {
+                    ligado && escuro() -> R.color.e4_on_accent_dark // ícone escuro sobre o amarelo
+                    ligado -> R.color.e4_night
+                    else -> corForte()
+                }
+            )
         )
     }
 

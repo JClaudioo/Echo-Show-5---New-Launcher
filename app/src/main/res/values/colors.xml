@@ -59,7 +59,9 @@
     <color name="e4_ink_dark">#FFF0F1F3</color>
     <color name="e4_soft_dark">#FFB8BDC5</color>
     <color name="e4_muted_dark">#FF9AA0AA</color>
-    <color name="e4_red_dark">#FFFF5146</color>
+    <!-- Acento Teatro no escuro = amarelo (fiel à arte). Conteúdo sobre o amarelo usa e4_on_accent_dark (escuro). -->
+    <color name="e4_red_dark">#FFFFCF4A</color>
+    <color name="e4_on_accent_dark">#FF1E2025</color>
     <color name="e4_green_dark">#FF3FA06B</color>
     <color name="scrim_dark">#D9121316</color>
 
